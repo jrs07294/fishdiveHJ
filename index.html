@@ -1,0 +1,2765 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>FISH DIVE — AI 어종 판별 & Kaggle 도감</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" />
+<style>
+  :root {
+    --blue: #008DFF;
+    --blue-dark: #0074D9;
+    --cobalt: #0014FF;
+    --coral: #FF2E54;
+    --black: #111111;
+    --text: #1A1A1A;
+    --muted: #8E95A0;
+    --light-muted: #B8BFC9;
+    --border: #E9ECEF;
+    --bg: #FFFFFF;
+    --surface: #F7F9FC;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  *::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button, input, select {
+    font-family: inherit;
+  }
+
+  /* ===== Top Navigation Bar (DIVE Minimal & Large) ===== */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--border);
+  }
+  .topbar-inner {
+    max-width: 1180px;
+    margin: 0 auto;
+    height: 82px;
+    padding: 0 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  @media (min-width: 640px) {
+    .topbar-inner { height: 94px; padding: 0 40px; }
+  }
+  @media (min-width: 1024px) {
+    .topbar-inner { padding: 0 56px; }
+  }
+
+  .icon-btn {
+    width: 44px;
+    height: 44px;
+    border: none;
+    background: transparent;
+    color: var(--black);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    border-radius: 10px;
+    transition: background 0.16s ease;
+    flex-shrink: 0;
+  }
+  .icon-btn:hover { background: #F2F4F7; }
+  .icon-btn svg { width: 24px; height: 24px; stroke-width: 2; }
+
+  .nav-tabs {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    height: 100%;
+  }
+  @media (min-width: 640px) {
+    .nav-tabs { gap: 40px; }
+  }
+  .nav-tab {
+    position: relative;
+    height: 100%;
+    border: none;
+    background: transparent;
+    font-size: 19px;
+    font-weight: 600;
+    color: var(--light-muted);
+    cursor: pointer;
+    padding: 0 4px;
+    display: inline-flex;
+    align-items: center;
+    transition: color 0.16s ease;
+    letter-spacing: -0.02em;
+  }
+  @media (min-width: 640px) {
+    .nav-tab { font-size: 22px; }
+  }
+  .nav-tab:hover { color: #555; }
+  .nav-tab.active {
+    color: var(--black);
+    font-weight: 800;
+  }
+  .nav-tab.active::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 3.5px;
+    background: var(--black);
+  }
+
+  /* ===== Main Container ===== */
+  .main-wrap {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 28px 24px 120px;
+  }
+  @media (min-width: 640px) {
+    .main-wrap { padding: 36px 40px 100px; }
+  }
+  @media (min-width: 1024px) {
+    .main-wrap { padding: 44px 56px 80px; }
+  }
+
+  /* ===== Home / Scan 2-Column Responsive Layout ===== */
+  .scan-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 32px;
+    align-items: start;
+  }
+  @media (min-width: 960px) {
+    .scan-grid {
+      grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+      gap: 44px;
+    }
+  }
+
+  /* ===== Signature DIVE Blue Card (#008DFF) ===== */
+  /* Outer frame rounded 14px, inner photo & thin white-bordered info grid strictly 0px */
+  .dive-blue-card {
+    background: var(--blue);
+    border-radius: 14px;
+    padding: 14px;
+    color: #FFFFFF;
+    box-shadow: 0 14px 36px rgba(0, 141, 255, 0.18);
+  }
+  .dive-card-media {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 4 / 3.4;
+    background: #0B2447;
+    overflow: hidden;
+    border-radius: 0;
+  }
+  .dive-card-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .dive-card-badge {
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    padding: 5px 14px;
+    border: 1.5px solid rgba(255, 255, 255, 0.92);
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.22);
+    backdrop-filter: blur(6px);
+    color: #FFFFFF;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .dive-card-bookmark {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    width: 38px;
+    height: 38px;
+    border: none;
+    background: rgba(0, 0, 0, 0.18);
+    backdrop-filter: blur(4px);
+    color: #FFFFFF;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    border-radius: 6px;
+    transition: background 0.15s ease;
+  }
+  .dive-card-bookmark:hover { background: rgba(0, 0, 0, 0.34); }
+  .dive-card-bookmark svg { width: 21px; height: 21px; }
+
+  .dive-card-info {
+    margin-top: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.65);
+    border-radius: 0;
+  }
+  .dive-card-head {
+    padding: 18px 18px 16px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.65);
+  }
+  .dive-card-title {
+    font-size: 28px;
+    font-weight: 800;
+    line-height: 1.22;
+    letter-spacing: -0.025em;
+    word-break: keep-all;
+  }
+  .dive-card-sci {
+    font-size: 13px;
+    font-weight: 500;
+    opacity: 0.84;
+    margin-top: 3px;
+    font-style: italic;
+  }
+  .dive-card-sub {
+    margin-top: 10px;
+    font-size: 14.5px;
+    line-height: 1.48;
+    color: rgba(255, 255, 255, 0.94);
+    word-break: keep-all;
+  }
+  .dive-card-stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.65);
+  }
+  .dive-card-stat {
+    padding: 12px 16px;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.96);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .dive-card-stat:first-child {
+    border-right: 1px solid rgba(255, 255, 255, 0.65);
+  }
+  .dive-card-stat span.label {
+    font-weight: 400;
+    opacity: 0.85;
+    font-size: 12.5px;
+  }
+  .dive-card-action {
+    width: 100%;
+    padding: 14px 16px;
+    border: none;
+    background: transparent;
+    color: #FFFFFF;
+    font-size: 14.5px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }
+  .dive-card-action:hover { background: rgba(255, 255, 255, 0.12); }
+
+  /* Scanning Overlay */
+  .scan-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(7, 22, 48, 0.66);
+    backdrop-filter: blur(4px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    color: #fff;
+    z-index: 5;
+  }
+  .spinner {
+    width: 34px;
+    height: 34px;
+    border: 3px solid rgba(255,255,255,0.28);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: spin 0.75s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ===== Right Column: Glassmorphism AI Scan Panel (Minimal) ===== */
+  .ai-panel-wrap {
+    position: relative;
+    border-radius: 16px;
+    overflow: hidden;
+    background:
+      radial-gradient(circle at 12% 10%, rgba(0, 141, 255, 0.14), transparent 55%),
+      radial-gradient(circle at 90% 90%, rgba(56, 189, 248, 0.15), transparent 55%),
+      linear-gradient(155deg, rgba(244, 249, 255, 0.92), rgba(255, 255, 255, 0.82));
+    border: 1px solid rgba(0, 141, 255, 0.18);
+    box-shadow: 0 18px 42px rgba(15, 23, 42, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    backdrop-filter: blur(24px) saturate(160%);
+    -webkit-backdrop-filter: blur(24px) saturate(160%);
+    padding: 26px;
+  }
+  .desktop-only-panel { display: none; }
+  @media (min-width: 960px) {
+    .desktop-only-panel { display: block; position: sticky; top: 118px; }
+  }
+
+  .ai-panel-title {
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--black);
+    letter-spacing: -0.02em;
+    margin-bottom: 18px;
+  }
+
+  /* Minimal Drop Box: Icon Only */
+  .drop-zone {
+    width: 100%;
+    height: 158px;
+    border: 1.5px dashed rgba(0, 141, 255, 0.34);
+    background: rgba(255, 255, 255, 0.58);
+    backdrop-filter: blur(12px);
+    border-radius: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.18s ease;
+    margin-bottom: 16px;
+  }
+  .drop-zone:hover, .drop-zone.dragover {
+    border-color: var(--blue);
+    background: rgba(0, 141, 255, 0.07);
+  }
+  .drop-zone svg {
+    width: 34px;
+    height: 34px;
+    color: var(--blue);
+    opacity: 0.86;
+    transition: transform 0.18s ease;
+  }
+  .drop-zone:hover svg { transform: translateY(-2px); opacity: 1; }
+
+  .scan-btn-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .btn-solid-black {
+    height: 48px;
+    border: none;
+    background: var(--black);
+    color: #FFFFFF;
+    font-size: 14.5px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    cursor: pointer;
+    border-radius: 0;
+    transition: background 0.16s ease;
+  }
+  .btn-solid-black:hover { background: #2A2A2A; }
+
+  .btn-outline-black {
+    height: 48px;
+    border: 1.5px solid var(--black);
+    background: rgba(255, 255, 255, 0.72);
+    color: var(--black);
+    font-size: 14.5px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    cursor: pointer;
+    border-radius: 0;
+    transition: background 0.16s ease;
+  }
+  .btn-outline-black:hover { background: #FFFFFF; }
+
+  .details-toggle-wrap {
+    margin-top: 16px;
+    display: flex;
+    justify-content: flex-end;
+  }
+  .details-toggle-btn {
+    border: none;
+    background: transparent;
+    color: #9BA3AE;
+    font-size: 12.5px;
+    font-weight: 500;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 2px;
+    transition: color 0.15s ease;
+  }
+  .details-toggle-btn:hover { color: #525B68; }
+
+  .prob-drawer {
+    margin-top: 12px;
+    padding: 16px;
+    background: rgba(255, 255, 255, 0.76);
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    display: none;
+  }
+  .prob-drawer.open { display: block; }
+
+  .prob-item { margin-bottom: 11px; }
+  .prob-item:last-child { margin-bottom: 0; }
+  .prob-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    margin-bottom: 4px;
+  }
+  .prob-row.top { font-weight: 700; color: var(--black); }
+  .prob-row.sub { color: #6B7280; }
+  .prob-track {
+    width: 100%;
+    height: 6px;
+    background: #E9EEF5;
+    overflow: hidden;
+  }
+  .prob-fill {
+    height: 100%;
+    background: #9CA3AF;
+    transition: width 0.35s ease;
+  }
+  .prob-fill.top { background: var(--blue); }
+
+  .part-scores {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid #EAEFF5;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    text-align: center;
+  }
+  .part-score-box {
+    background: #F7F9FC;
+    padding: 8px 4px;
+  }
+  .part-score-box .k { font-size: 11px; color: #7B838F; }
+  .part-score-box .v { font-size: 13px; font-weight: 800; color: var(--black); margin-top: 2px; }
+
+  .status-msg {
+    margin-top: 12px;
+    font-size: 12.5px;
+    color: #556070;
+    line-height: 1.45;
+  }
+  .status-msg.error { color: #D92D20; }
+
+  /* ===== Recent Tab ===== */
+  .section-title {
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--black);
+    letter-spacing: -0.02em;
+    margin-bottom: 18px;
+  }
+  .recent-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+  @media (min-width: 720px) {
+    .recent-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (min-width: 1080px) {
+    .recent-grid { grid-template-columns: repeat(3, 1fr); }
+  }
+  .recent-card {
+    border: 1px solid var(--border);
+    background: #FFFFFF;
+    cursor: pointer;
+    transition: border-color 0.16s ease, transform 0.16s ease;
+  }
+  .recent-card:hover { border-color: var(--black); transform: translateY(-2px); }
+  .recent-card img {
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+    display: block;
+    background: #0B2447;
+  }
+  .recent-card-body { padding: 15px 16px; }
+  .recent-card-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 5px;
+  }
+  .recent-card-name {
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--black);
+  }
+  .recent-card-desc {
+    font-size: 13px;
+    color: #5C6470;
+    margin-top: 4px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  /* ===== Encyclopedia Tab (DIVE Space·Culture Reference 3) ===== */
+  .neon-banner {
+    background: linear-gradient(105deg, #0A0A0A 0%, #171717 55%, #2B0912 100%);
+    color: #FFFFFF;
+    padding: 22px 24px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 28px;
+    overflow: hidden;
+    position: relative;
+  }
+  .neon-banner-left h3 { font-size: 19px; font-weight: 800; letter-spacing: -0.01em; }
+  .neon-banner-left p { font-size: 13px; color: #C5CBD4; margin-top: 5px; }
+  .neon-script {
+    font-size: 28px;
+    font-weight: 900;
+    font-style: italic;
+    color: #FF3B6B;
+    text-shadow: 0 0 18px rgba(255, 59, 107, 0.72);
+    letter-spacing: -0.03em;
+    flex-shrink: 0;
+  }
+
+  .space-subhead {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--black);
+    margin: 22px 0 12px;
+  }
+  .space-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    border-top: 1px solid #E5E7EB;
+    border-left: 1px solid #E5E7EB;
+  }
+  @media (min-width: 768px) {
+    .space-grid { grid-template-columns: repeat(4, 1fr); }
+  }
+  .space-cell {
+    border-right: 1px solid #E5E7EB;
+    border-bottom: 1px solid #E5E7EB;
+    background: #FFFFFF;
+    padding: 26px 16px;
+    text-align: center;
+    cursor: pointer;
+    transition: background 0.15s ease;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .space-cell:hover { background: #F7FAFF; }
+  .space-cell .en {
+    font-size: 14px;
+    font-weight: 900;
+    letter-spacing: 0.04em;
+    color: var(--black);
+    text-transform: uppercase;
+    line-height: 1.25;
+  }
+  .space-cell .ko {
+    font-size: 12.5px;
+    color: #6B7280;
+    font-weight: 500;
+  }
+
+  /* ===== Saved / Bookmarks Tab with Interactive Korea Map ===== */
+  .saved-layout {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+  @media (min-width: 960px) {
+    .saved-layout {
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 36px;
+      align-items: start;
+    }
+  }
+  .map-card {
+    border: 1px solid var(--border);
+    background: #FFFFFF;
+  }
+  .map-toolbar {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .map-toolbar-title {
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--black);
+  }
+  .map-tool-btns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .chip-btn {
+    border: 1px solid #D8DDE6;
+    background: #FFFFFF;
+    color: var(--black);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 10px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .chip-btn:hover { border-color: var(--black); }
+  .chip-btn.active {
+    background: var(--blue);
+    border-color: var(--blue);
+    color: #FFFFFF;
+  }
+
+  .korea-map-viewport {
+    position: relative;
+    width: 100%;
+    height: 410px;
+    background: linear-gradient(180deg, #EEF6FF 0%, #E3F0FC 100%);
+    overflow: hidden;
+    user-select: none;
+  }
+  .korea-map-viewport.pick-mode {
+    cursor: crosshair;
+  }
+  .korea-map-svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .map-pin-hint {
+    position: absolute;
+    left: 12px;
+    bottom: 12px;
+    background: rgba(17, 17, 17, 0.82);
+    color: #fff;
+    font-size: 12px;
+    padding: 6px 11px;
+    pointer-events: none;
+  }
+  .map-selected-bar {
+    padding: 14px 16px;
+    border-top: 1px solid var(--border);
+    background: #FAFCFF;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 13px;
+  }
+
+  .saved-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .saved-item {
+    border: 1px solid var(--border);
+    background: #FFFFFF;
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 84px 1fr;
+    gap: 14px;
+    cursor: pointer;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .saved-item.focused {
+    border-color: var(--blue);
+    box-shadow: 0 0 0 2px rgba(0, 141, 255, 0.16);
+  }
+  .saved-item img {
+    width: 84px;
+    height: 84px;
+    object-fit: cover;
+    background: #0B2447;
+  }
+  .saved-item-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .saved-item-name { font-size: 16px; font-weight: 800; color: var(--black); }
+  .saved-item-loc {
+    margin-top: 4px;
+    font-size: 12.5px;
+    color: var(--blue-dark);
+    font-weight: 600;
+  }
+  .saved-item-actions {
+    margin-top: 10px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  /* ===== Mobile Bottom Bar & Floating Camera Button ===== */
+  .mobile-bottom-nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 68px;
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(12px);
+    border-top: 1px solid var(--border);
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    z-index: 35;
+  }
+  @media (min-width: 960px) {
+    .mobile-bottom-nav { display: none; }
+  }
+  .mob-nav-btn {
+    border: none;
+    background: transparent;
+    color: #9BA3AE;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .mob-nav-btn.active { color: var(--black); }
+  .mob-nav-btn svg { width: 22px; height: 22px; }
+
+  .mobile-fab {
+    position: fixed;
+    right: 24px;
+    bottom: 92px;
+    width: 58px;
+    height: 58px;
+    border-radius: 50%;
+    border: 1px solid rgba(0, 141, 255, 0.22);
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(16px);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.16);
+    color: var(--black);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    z-index: 38;
+  }
+  @media (min-width: 960px) {
+    .mobile-fab { display: none; }
+  }
+
+  /* ===== Modals ===== */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(10, 15, 28, 0.54);
+    backdrop-filter: blur(6px);
+    z-index: 60;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-box {
+    width: 100%;
+    max-width: 560px;
+    max-height: 88vh;
+    overflow-y: auto;
+    background: #FFFFFF;
+    border-radius: 14px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25);
+  }
+  .modal-header {
+    padding: 18px 22px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    background: #FFFFFF;
+    z-index: 2;
+  }
+  .modal-header h3 { font-size: 18px; font-weight: 800; color: var(--black); }
+  .modal-body { padding: 20px 22px 24px; }
+
+  .field-label {
+    display: block;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--black);
+    margin-bottom: 6px;
+  }
+  .text-input, .select-input {
+    width: 100%;
+    height: 44px;
+    border: 1px solid #D5DCE4;
+    padding: 0 12px;
+    font-size: 14px;
+    color: var(--black);
+    background: #FFFFFF;
+    outline: none;
+  }
+  .text-input:focus, .select-input:focus { border-color: var(--blue); }
+
+  .video-stage {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    background: #0A0E17;
+    overflow: hidden;
+    position: relative;
+    margin-bottom: 14px;
+  }
+  .video-stage video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .camera-fallback-box {
+    position: absolute;
+    inset: 0;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    color: #E5E7EB;
+    gap: 10px;
+    background: #0F172A;
+  }
+  .detail-kv-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border-top: 1px solid var(--border);
+    border-left: 1px solid var(--border);
+    margin: 14px 0;
+  }
+  .detail-kv {
+    padding: 12px;
+    border-right: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+  .detail-kv .k { font-size: 11.5px; color: var(--muted); }
+  .detail-kv .v { font-size: 14px; font-weight: 700; color: var(--black); margin-top: 3px; }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+  <!-- Hidden File Inputs -->
+  <input id="fileInput" type="file" accept="image/*" class="hidden" />
+  <input id="nativeCameraInput" type="file" accept="image/*" capture="environment" class="hidden" />
+  <input id="csvInput" type="file" accept=".csv,.json,text/csv,application/json" class="hidden" />
+
+  <!-- ===== Top Navigation Bar ===== -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <button class="icon-btn" id="openSearchBtn" aria-label="어종 검색">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+      </button>
+
+      <nav class="nav-tabs" aria-label="주요 메뉴">
+        <button class="nav-tab active" data-tab="scan">판별</button>
+        <button class="nav-tab" data-tab="recent">최신</button>
+        <button class="nav-tab" data-tab="encyclopedia">도감</button>
+        <button class="nav-tab" data-tab="saved">보관</button>
+      </nav>
+
+      <button class="icon-btn" id="openSettingsBtn" aria-label="Kaggle DB 설정">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line>
+          <line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line>
+          <line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line>
+          <line x1="1" y1="14" x2="7" y2="14"></line><line x1="9" y1="8" x2="15" y2="8"></line>
+          <line x1="17" y1="16" x2="23" y2="16"></line>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- ===== Main Content ===== -->
+  <main class="main-wrap">
+
+    <!-- TAB 1: SCAN -->
+    <section id="tab-scan">
+      <div class="scan-grid">
+        <!-- Left: Signature DIVE Blue Card -->
+        <article class="dive-blue-card" id="mainBlueCard">
+          <div class="dive-card-media">
+            <img id="cardImg" alt="판별 어종 사진" />
+            <span class="dive-card-badge" id="cardBadge">한국 민물 · 잉어과</span>
+            <button class="dive-card-bookmark" id="cardBookmarkBtn" aria-label="보관함 저장">
+              <svg id="cardBookmarkIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+              </svg>
+            </button>
+            <div class="scan-overlay hidden" id="scanOverlay">
+              <div class="spinner"></div>
+              <div style="font-size:14px;font-weight:700;" id="scanOverlayText">Kaggle DB 대조 중...</div>
+            </div>
+          </div>
+
+          <div class="dive-card-info">
+            <div class="dive-card-head">
+              <div class="dive-card-title" id="cardTitle">갈겨니 (참갈겨니)</div>
+              <div class="dive-card-sci" id="cardSci">Nipponocypris temminckii · Dark Chub</div>
+              <p class="dive-card-sub" id="cardSummary">선홍빛 체색에 코발트색 미세 반점이 흩어져 있으며 꼬리지느러미 끝이 검게 물든 대표 고급 어종입니다.</p>
+            </div>
+            <div class="dive-card-stats">
+              <div class="dive-card-stat">
+                <span class="label">일치율</span>
+                <span id="cardMatchRate">98.4%</span>
+              </div>
+              <div class="dive-card-stat">
+                <span class="label">금지체장</span>
+                <span id="cardLimit">24cm 이하</span>
+              </div>
+            </div>
+            <button class="dive-card-action" id="openDetailBtn">
+              <span>어종 상세 정보 보기</span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="9 18 15 12 9 6"></polyline>
+              </svg>
+            </button>
+          </div>
+        </article>
+
+        <!-- Right: Desktop Glassmorphism AI Scan Panel (Minimal) -->
+        <aside class="ai-panel-wrap desktop-only-panel" id="desktopAiPanel">
+          <h2 class="ai-panel-title">실시간 촬영 · 이미지 판별</h2>
+
+          <div class="drop-zone" id="desktopDropZone" title="이미지 클릭 또는 드래그 / Ctrl+V 붙여넣기">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="17 8 12 3 7 8"></polyline>
+              <line x1="12" y1="3" x2="12" y2="15"></line>
+            </svg>
+          </div>
+
+          <div class="scan-btn-row">
+            <button class="btn-solid-black" id="desktopCameraBtn">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                <circle cx="12" cy="13" r="4"></circle>
+              </svg>
+              <span>카메라 촬영</span>
+            </button>
+            <button class="btn-outline-black" id="desktopImportBtn">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="17 8 12 3 7 8"></polyline>
+                <line x1="12" y1="3" x2="12" y2="15"></line>
+              </svg>
+              <span>이미지 임포트</span>
+            </button>
+          </div>
+
+          <div class="details-toggle-wrap">
+            <button class="details-toggle-btn" id="desktopDetailsToggle">
+              <span>자세히 보기</span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="6 9 12 15 18 9"></polyline>
+              </svg>
+            </button>
+          </div>
+
+          <div class="prob-drawer" id="desktopProbDrawer"></div>
+          <div class="status-msg" id="desktopStatusMsg"></div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- TAB 2: RECENT -->
+    <section id="tab-recent" class="hidden">
+      <h2 class="section-title">최근 판별 기록</h2>
+      <div class="recent-grid" id="recentGrid"></div>
+    </section>
+
+    <!-- TAB 3: ENCYCLOPEDIA (DIVE Space·Culture style) -->
+    <section id="tab-encyclopedia" class="hidden">
+      <h2 class="section-title">FISH DIVE Space·Kaggle</h2>
+      <div class="neon-banner">
+        <div class="neon-banner-left">
+          <h3>Kaggle 어종 데이터셋 아카이브</h3>
+          <p id="kaggleCountBanner">A Large-Scale Fish Dataset · Fish Market · 국내 연근해 19종 탑재</p>
+        </div>
+        <div class="neon-script">Kaggle</div>
+      </div>
+
+      <div class="space-subhead">홍성천 · 한국 하천 민물어종 (Freshwater Korea)</div>
+      <div class="space-grid" id="spaceGridMarine"></div>
+
+      <div class="space-subhead">한국 연근해 · Kaggle 해양 어종 (Marine &amp; Kaggle)</div>
+      <div class="space-grid" id="spaceGridFresh"></div>
+    </section>
+
+    <!-- TAB 4: SAVED + INTERACTIVE KOREA MAP -->
+    <section id="tab-saved" class="hidden">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:18px;">
+        <h2 class="section-title" style="margin-bottom:0;">보관함 · 발견 지도</h2>
+        <div style="display:flex;gap:8px;">
+          <button class="chip-btn" id="exportSavedJsonBtn">JSON 내보내기</button>
+          <button class="chip-btn" id="exportSavedCsvBtn">CSV 내보내기</button>
+        </div>
+      </div>
+
+      <div class="saved-layout">
+        <!-- Left: Interactive Korea Coastal Map -->
+        <div class="map-card">
+          <div class="map-toolbar">
+            <span class="map-toolbar-title">발견 장소 지도</span>
+            <div class="map-tool-btns">
+              <button class="chip-btn" id="gpsLocateBtn">내 GPS 위치</button>
+              <button class="chip-btn" id="pickMapModeBtn">지도에서 직접 찍기</button>
+              <select class="chip-btn" id="quickSpotSelect" style="padding-right:18px;">
+                <option value="">주요 연안 포인트 선택...</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="korea-map-viewport" id="koreaMapViewport">
+            <svg class="korea-map-svg" id="koreaMapSvg" viewBox="0 0 500 540" preserveAspectRatio="xMidYMid meet">
+              <defs>
+                <pattern id="seaGrid" width="25" height="25" patternUnits="userSpaceOnUse">
+                  <path d="M 25 0 L 0 0 0 25" fill="none" stroke="rgba(0,141,255,0.08)" stroke-width="1"/>
+                </pattern>
+              </defs>
+              <rect width="500" height="540" fill="url(#seaGrid)" />
+              <!-- Simplified Crisp South Korea Peninsula + Jeju + Ulleungdo (Geo-projected Lon 124.5~131.5, Lat 33.0~38.8) -->
+              <g id="koreaLand" fill="#FFFFFF" stroke="#B7CBE2" stroke-width="1.6" stroke-linejoin="round">
+                <!-- Mainland South Korea -->
+                <path d="M 128,68 L 175,54 L 222,42 L 268,38 L 302,52 L 322,92 L 348,142 L 372,196 L 385,256 L 382,304 L 368,342 L 346,374 L 318,396 L 280,410 L 244,418 L 204,424 L 166,432 L 138,422 L 122,396 L 128,362 L 138,326 L 146,294 L 134,262 L 124,232 L 116,198 L 128,174 L 142,148 L 132,122 L 118,98 Z" />
+                <!-- Jeju Island -->
+                <path d="M 122,486 C 138,476 176,476 190,486 C 194,496 176,506 154,506 C 132,506 116,496 122,486 Z" />
+                <!-- Ulleungdo -->
+                <circle cx="448" cy="148" r="6" />
+                <!-- Dokdo -->
+                <circle cx="478" cy="166" r="2.5" />
+              </g>
+              <!-- Subtle Sea Labels -->
+              <text x="48" y="245" fill="#7FA4CA" font-size="11" font-weight="600" letter-spacing="2">서해</text>
+              <text x="415" y="255" fill="#7FA4CA" font-size="11" font-weight="600" letter-spacing="2">동해</text>
+              <text x="275" y="476" fill="#7FA4CA" font-size="11" font-weight="600" letter-spacing="2">남해</text>
+              <!-- Dynamic Pins Group -->
+              <g id="mapPinsLayer"></g>
+            </svg>
+            <div class="map-pin-hint hidden" id="mapPickHint">지도를 클릭해 선택된 어종의 발견 위치를 지정하세요</div>
+          </div>
+
+          <div class="map-selected-bar" id="mapSelectedBar">
+            <span style="color:#6B7280;">보관된 어종을 선택하면 위치가 표시됩니다.</span>
+          </div>
+        </div>
+
+        <!-- Right: Saved Fish List -->
+        <div class="saved-list" id="savedList"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ===== Mobile Bottom Navigation ===== -->
+  <nav class="mobile-bottom-nav" aria-label="모바일 하단 메뉴">
+    <button class="mob-nav-btn active" data-tab="scan">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>
+      <span>판별</span>
+    </button>
+    <button class="mob-nav-btn" data-tab="encyclopedia">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+      <span>도감</span>
+    </button>
+    <button class="mob-nav-btn" data-tab="saved">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path></svg>
+      <span>보관</span>
+    </button>
+  </nav>
+
+  <!-- Mobile Floating Camera Button -->
+  <button class="mobile-fab" id="mobileFabBtn" aria-label="사진 스캔 열기">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+      <circle cx="12" cy="13" r="4"></circle>
+    </svg>
+  </button>
+
+  <!-- ===== MODAL: Mobile Glassmorphism Scan Sheet ===== -->
+  <div class="modal-backdrop" id="mobileScanModal">
+    <div class="modal-box" style="background:transparent;box-shadow:none;max-width:440px;">
+      <div class="ai-panel-wrap">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+          <h2 class="ai-panel-title" style="margin-bottom:0;">실시간 촬영 · 이미지 판별</h2>
+          <button class="icon-btn" data-close="mobileScanModal" aria-label="닫기" style="width:34px;height:34px;">✕</button>
+        </div>
+        <div class="drop-zone" id="mobileDropZone">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="17 8 12 3 7 8"></polyline>
+            <line x1="12" y1="3" x2="12" y2="15"></line>
+          </svg>
+        </div>
+        <div class="scan-btn-row">
+          <button class="btn-solid-black" id="mobileCameraBtn">카메라 촬영</button>
+          <button class="btn-outline-black" id="mobileImportBtn">이미지 임포트</button>
+        </div>
+        <div class="details-toggle-wrap">
+          <button class="details-toggle-btn" id="mobileDetailsToggle">자세히 보기 ▾</button>
+        </div>
+        <div class="prob-drawer" id="mobileProbDrawer"></div>
+        <div class="status-msg" id="mobileStatusMsg"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== MODAL: Live Camera Capture ===== -->
+  <div class="modal-backdrop" id="cameraModal">
+    <div class="modal-box" style="max-width:500px;">
+      <div class="modal-header">
+        <h3>카메라 촬영</h3>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <button class="chip-btn" id="flipCameraBtn" style="padding:5px 10px;">전/후면 전환</button>
+          <button class="icon-btn" id="closeCameraBtn" style="width:34px;height:34px;">✕</button>
+        </div>
+      </div>
+      <div class="modal-body">
+        <div class="video-stage">
+          <video id="cameraVideo" autoplay playsinline muted></video>
+          <div class="camera-fallback-box hidden" id="cameraFallback">
+            <div style="font-weight:700;font-size:15px;" id="cameraFallbackTitle">카메라 권한을 확인해 주세요</div>
+            <div style="font-size:12.5px;color:#94A3B8;line-height:1.5;" id="cameraFallbackDesc">
+              브라우저 주소창의 카메라 권한을 허용한 뒤 [권한 다시 요청]을 누르거나, 아래 [기기 기본 카메라 열기]로 바로 촬영할 수 있습니다.
+            </div>
+            <div style="display:flex;gap:8px;margin-top:6px;">
+              <button class="chip-btn active" id="nativeCameraTriggerBtn">기기 기본 카메라 열기</button>
+              <button class="chip-btn" id="retryCameraBtn">권한 다시 요청</button>
+            </div>
+          </div>
+        </div>
+        <div class="scan-btn-row">
+          <button class="btn-solid-black" id="captureShotBtn">셔터 촬영 · 판별</button>
+          <button class="btn-outline-black" id="nativeCameraAltBtn">기본 카메라 / 앨범</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== MODAL: Species Detail ===== -->
+  <div class="modal-backdrop" id="detailModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="detailModalTitle">어종 상세 정보</h3>
+        <button class="icon-btn" data-close="detailModal" style="width:34px;height:34px;">✕</button>
+      </div>
+      <div class="modal-body" id="detailModalBody"></div>
+    </div>
+  </div>
+
+  <!-- ===== MODAL: Search ===== -->
+  <div class="modal-backdrop" id="searchModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>Kaggle 어종 검색</h3>
+        <button class="icon-btn" data-close="searchModal" style="width:34px;height:34px;">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="text" class="text-input" id="searchInput" placeholder="어종명, 영문명, 학명, 과명 검색 (예: 참돔, Bream, Trout)" />
+        <div id="searchResults" style="margin-top:14px;display:flex;flex-direction:column;gap:8px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== MODAL: Settings (Kaggle CSV/JSON Only — API Key Hidden on Server) ===== -->
+  <div class="modal-backdrop" id="settingsModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>Kaggle DB 설정</h3>
+        <button class="icon-btn" data-close="settingsModal" style="width:34px;height:34px;">✕</button>
+      </div>
+      <div class="modal-body">
+        <div>
+          <label class="field-label">Kaggle 데이터셋 CSV / JSON 확장 임포트</label>
+          <p style="font-size:12.5px;color:#6B7280;margin-bottom:12px;line-height:1.5;">
+            Kaggle에서 다운로드한 어종 데이터셋(.csv / .json)을 추가하면 즉시 판별 후보 DB에 반영됩니다.
+          </p>
+          <div style="display:flex;gap:8px;margin-bottom:10px;">
+            <button class="btn-outline-black" id="uploadCsvBtn" style="flex:1;height:40px;font-size:13px;">로컬 CSV / JSON 파일 추가</button>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <input type="url" class="text-input" id="csvUrlInput" placeholder="Raw CSV URL (https://...)" style="height:40px;font-size:13px;" />
+            <button class="btn-solid-black" id="fetchCsvUrlBtn" style="width:92px;height:40px;font-size:13px;">불러오기</button>
+          </div>
+          <p id="dbImportStatus" style="font-size:12px;color:#0074D9;margin-top:8px;"></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(function() {
+  // ===== Vercel Serverless API Endpoint (Same-Origin HTTPS, API Key strictly on Server) =====
+  const API_ENDPOINT = "/api/analyze";
+
+  // ===== Korea Major Coastal Fishing Spots =====
+  const KOREA_SPOTS = [
+    { name: "충남 홍성 홍성천", lat: 36.6012, lon: 126.6608 },
+    { name: "충남 홍성 남당항", lat: 36.536, lon: 126.469 },
+    { name: "충남 태안 안면도", lat: 36.501, lon: 126.351 },
+    { name: "인천 영흥도", lat: 37.255, lon: 126.495 },
+    { name: "강원 강릉 주문진", lat: 37.891, lon: 128.828 },
+    { name: "경북 포항 구룡포", lat: 35.990, lon: 129.556 },
+    { name: "부산 태종대", lat: 35.052, lon: 129.088 },
+    { name: "경남 통영 욕지도", lat: 34.634, lon: 128.268 },
+    { name: "전남 여수 돌산도", lat: 34.682, lon: 127.768 },
+    { name: "제주 성산포", lat: 33.462, lon: 126.935 }
+  ];
+
+  // ===== Procedural Crisp SVG Illustration Fallback for Built-in Kaggle DB =====
+  function makeFishSvg(title, c1, c2, spotColor) {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 520">
+      <defs>
+        <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#071936"/><stop offset="100%" stop-color="#0E3466"/>
+        </linearGradient>
+        <linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="${c1}"/><stop offset="100%" stop-color="${c2}"/>
+        </linearGradient>
+      </defs>
+      <rect width="640" height="520" fill="url(#bg)"/>
+      <g opacity="0.12" stroke="#FFFFFF" fill="none">
+        <line x1="0" y1="130" x2="640" y2="130"/><line x1="0" y1="260" x2="640" y2="260"/><line x1="0" y1="390" x2="640" y2="390"/>
+        <line x1="160" y1="0" x2="160" y2="520"/><line x1="320" y1="0" x2="320" y2="520"/><line x1="480" y1="0" x2="480" y2="520"/>
+      </g>
+      <g transform="translate(320,265)">
+        <path d="M 155,0 L 230,-68 L 208,0 L 230,68 Z" fill="${c1}" opacity="0.88"/>
+        <path d="M -45,-62 C 15,-108 100,-92 145,-34 L 125,-26 L -45,-34 Z" fill="${c1}" opacity="0.82"/>
+        <path d="M 15,62 C 55,96 105,82 135,34 L 15,40 Z" fill="${c2}" opacity="0.82"/>
+        <path d="M -185,4 C -145,-78 20,-96 160,-18 C 175,-6 175,6 160,18 C 20,96 -145,78 -185,4 Z" fill="url(#body)"/>
+        <path d="M -86,-52 C -70,-8 -70,18 -86,52" fill="none" stroke="rgba(0,0,0,0.22)" stroke-width="4"/>
+        <circle cx="-130" cy="-14" r="14" fill="#FFFFFF"/><circle cx="-133" cy="-14" r="7.5" fill="#111111"/>
+        <circle cx="-136" cy="-17" r="2.5" fill="#FFFFFF"/>
+        <circle cx="-20" cy="-28" r="4" fill="${spotColor}" opacity="0.75"/>
+        <circle cx="24" cy="-32" r="3.5" fill="${spotColor}" opacity="0.75"/>
+        <circle cx="62" cy="-22" r="4" fill="${spotColor}" opacity="0.7"/>
+        <circle cx="0" cy="-10" r="3.5" fill="${spotColor}" opacity="0.65"/>
+        <circle cx="44" cy="-8" r="3" fill="${spotColor}" opacity="0.65"/>
+      </g>
+      <text x="28" y="492" fill="rgba(255,255,255,0.42)" font-family="sans-serif" font-size="14" font-weight="700" letter-spacing="1.5">KAGGLE SPECIMEN · ${title.toUpperCase()}</text>
+    </svg>`;
+    return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+  }
+
+  // ===== Built-in Korean Freshwater (홍성천·한국 하천) + Korean Marine + Kaggle DB =====
+  const INITIAL_KAGGLE_DB = [
+    {
+      id: "Zacco_temminckii_kr",
+      nameKo: "갈겨니 (참갈겨니)",
+      nameEn: "Dark Chub",
+      scientific: "Nipponocypris temminckii",
+      family: "잉어과",
+      dataset: "한국 하천 어류 DB · 홍성천",
+      habitatType: "fresh_kr",
+      habitat: "홍성천 등 전국 맑은 하천 중·상류 여울",
+      season: "4월 ~ 7월 (산란기 혼인색)",
+      legalLimit: "보호 권장 (관찰 후 방생)",
+      summary: "몸 옆면을 가로지르는 굵은 흑청색 띠와 노란빛 지느러미, 산란기 입가의 붉은 혼인색이 매력적인 한국 하천 대표 어종입니다.",
+      features: "피라미와 닮았지만 몸 측면에 진하고 굵은 흑청색 세로 띠가 꼬리까지 또렷하게 이어지며, 등·배·꼬리지느러미가 노란빛을 띱니다.",
+      cooking: "관찰·생태학습 대상 (방생 권장)",
+      rgb: [152, 136, 118],
+      image: makeFishSvg("Dark Chub", "#7A8B99", "#E6D2A2", "#FACC15")
+    },
+    {
+      id: "Silurus_asotus_kr",
+      nameKo: "메기",
+      nameEn: "Amur Catfish",
+      scientific: "Silurus asotus",
+      family: "메기과",
+      dataset: "한국 하천 어류 DB · 홍성천",
+      habitatType: "fresh_kr",
+      habitat: "홍성천 등 하천 중·하류 진흙·바위 틈",
+      season: "연중 (야행성)",
+      legalLimit: "제한 없음 (치어 방생 권장)",
+      summary: "납작하고 넓은 머리에 긴 수염이 달려 있으며 비늘이 없는 매끈한 흑갈색 피부와 긴 뒷지느러미가 특징입니다.",
+      features: "성어는 위턱에 긴 수염 1쌍, 아래턱에 짧은 수염 1쌍(총 4가닥)이 있고 등지느러미는 매우 작으며 꼬리까지 뒷지느러미가 길게 이어집니다.",
+      cooking: "메기매운탕, 메기찜",
+      rgb: [82, 86, 84],
+      image: makeFishSvg("Amur Catfish", "#4A5250", "#87918D", "#1E293B")
+    },
+    {
+      id: "Carassius_auratus_kr",
+      nameKo: "붕어 (참붕어)",
+      nameEn: "Crucian Carp",
+      scientific: "Carassius auratus",
+      family: "잉어과",
+      dataset: "한국 하천 어류 DB · 홍성천",
+      habitatType: "fresh_kr",
+      habitat: "홍성천·전국 하천·저수지 수초 지대",
+      season: "봄 ~ 가을",
+      legalLimit: "제한 없음 (치어 방생 권장)",
+      summary: "체고가 높고 큼직한 둥근 비늘을 가진 은회색·올리브빛 민물고기로, 입에 수염이 없는 것이 잉어와의 핵심 구분점입니다.",
+      features: "등지느러미가 길고 꼬리지느러미가 적당히 패여 있습니다. 잉어와 닮았지만 입 주변에 수염이 전혀 없고 체형이 더 높고 납작합니다.",
+      cooking: "붕어찜, 붕어조림, 어죽",
+      rgb: [132, 138, 128],
+      image: makeFishSvg("Crucian Carp", "#7E8A7A", "#CBD5C8", "#F8FAFC")
+    },
+    {
+      id: "Pungtungia_herzi_kr",
+      nameKo: "돌고기 (가는돌고기)",
+      nameEn: "Striped Shiner",
+      scientific: "Pungtungia herzi",
+      family: "잉어과",
+      dataset: "한국 하천 어류 DB · 홍성천",
+      habitatType: "fresh_kr",
+      habitat: "홍성천·전국 맑은 하천 자갈·돌 바닥",
+      season: "4월 ~ 6월",
+      legalLimit: "보호 권장 (가는돌고기는 멸종위기 야생생물)",
+      summary: "주둥이 끝에서 눈을 지나 꼬리까지 자로 그은 듯 굵고 선명한 검은 가로띠 1줄이 뻗어 있는 날렵한 원통형 어종입니다.",
+      features: "몸이 가늘고 길며 입 끝에 짧은 수염 1쌍이 있습니다. 측면 중앙의 뚜렷한 흑색 띠 덕분에 다른 민물고기와 쉽게 구분됩니다.",
+      cooking: "관찰·생태학습 대상 (방생 필수)",
+      rgb: [138, 132, 114],
+      image: makeFishSvg("Striped Shiner", "#7A745E", "#DED8C5", "#111827")
+    },
+    {
+      id: "Zacco_platypus_kr",
+      nameKo: "피라미",
+      nameEn: "Pale Chub",
+      scientific: "Zacco platypus",
+      family: "잉어과",
+      dataset: "한국 하천 어류 DB · 홍성천",
+      habitatType: "fresh_kr",
+      habitat: "홍성천·전국 하천 여울 및 완만한 수역",
+      season: "5월 ~ 8월 (산란기 화려한 혼인색)",
+      legalLimit: "제한 없음 (관찰 후 방생 권장)",
+      summary: "은빛 몸매에 산란기 수컷은 청록빛·분홍빛 화려한 혼인색과 크고 길게 뻗은 붉은 뒷지느러미를 뽐내는 대표 하천어입니다.",
+      features: "갈겨니와 달리 옆면에 굵은 검은 줄이 없으며, 수컷은 번식기에 주둥이에 추성이 생기고 몸통에 푸른빛·분홍빛 세로 무늬가 선명해집니다.",
+      cooking: "도리뱅뱅, 튀김 (생태학습 시 방생 권장)",
+      rgb: [138, 152, 156],
+      image: makeFishSvg("Pale Chub", "#5F9EA0", "#E8B4BC", "#38BDF8")
+    },
+    {
+      id: "Lefua_costata_kr",
+      nameKo: "쌀미꾸리",
+      nameEn: "Eight-barbel Loach",
+      scientific: "Lefua costata",
+      family: "종개과",
+      dataset: "한국 하천 어류 DB · 홍성천",
+      habitatType: "fresh_kr",
+      habitat: "홍성천·농수로·모래 및 자갈 바닥",
+      season: "연중 (봄~여름 산란)",
+      legalLimit: "관찰 후 방생 권장",
+      summary: "황갈색~노란빛의 가늘고 긴 몸체에 입 주변 4쌍(8가닥)의 수염, 옆면 검은 띠와 둥근 꼬리지느러미를 가진 저서 어종입니다.",
+      features: "미꾸라지류보다 몸이 황금빛·황갈색을 띠며, 옆면 중앙에 검은 세로 띠가 꼬리 기저의 검은 반점까지 이어지는 것이 특징입니다.",
+      cooking: "관찰·생태학습 대상 (방생 권장)",
+      rgb: [178, 134, 52],
+      image: makeFishSvg("Eight-barbel Loach", "#C48A28", "#E8C36B", "#1E293B")
+    },
+    {
+      id: "Misgurnus_anguillicaudatus_kr",
+      nameKo: "미꾸리 (미꾸라지)",
+      nameEn: "Oriental Weather Loach",
+      scientific: "Misgurnus anguillicaudatus",
+      family: "미꾸리과",
+      dataset: "한국 하천 어류 DB",
+      habitatType: "fresh_kr",
+      habitat: "하천 하류·논수로·진흙 바닥",
+      season: "연중",
+      legalLimit: "제한 없음",
+      summary: "가늘고 미끈한 뱀장어형 몸체에 입 주변 5쌍(10가닥)의 수염과 불규칙한 흑갈색 반점이 분포하는 저서 어종입니다.",
+      features: "등쪽은 암갈색, 배쪽은 황백색이며 꼬리지느러미가 둥급니다. 장호흡을 할 수 있어 수온이 높거나 진흙이 많은 곳에서도 잘 삽니다.",
+      cooking: "추어탕, 미꾸라지 튀김",
+      rgb: [122, 108, 76],
+      image: makeFishSvg("Weather Loach", "#7B6B47", "#C9BC96", "#1E293B")
+    },
+    {
+      id: "Cyprinus_carpio_kr",
+      nameKo: "잉어",
+      nameEn: "Common Carp",
+      scientific: "Cyprinus carpio",
+      family: "잉어과",
+      dataset: "한국 하천 어류 DB",
+      habitatType: "fresh_kr",
+      habitat: "큰 하천·호수·저수지",
+      season: "연중",
+      legalLimit: "제한 없음",
+      summary: "황금빛~황갈색 큰 비늘과 윗입술 양옆에 달린 2쌍(4가닥)의 입수염이 뚜렷한 대형 담수어입니다.",
+      features: "붕어와 비슷하지만 몸이 더 길고 굵으며 입 끝에 수염이 명확히 보입니다.",
+      cooking: "잉어찜, 잉어곰",
+      rgb: [152, 132, 92],
+      image: makeFishSvg("Common Carp", "#967F4F", "#DFCFA8", "#FACC15")
+    },
+    {
+      id: "Rhynchocypris_oxycephalus_kr",
+      nameKo: "버들치",
+      nameEn: "Chinese Minnow",
+      scientific: "Rhynchocypris oxycephalus",
+      family: "잉어과",
+      dataset: "한국 하천 어류 DB",
+      habitatType: "fresh_kr",
+      habitat: "1급수 계곡·산간 하천 상류",
+      season: "4월 ~ 6월",
+      legalLimit: "관찰 후 방생 권장",
+      summary: "맑고 차가운 계곡 상류에 서식하는 소형 담수어로, 미세한 비늘과 올리브갈색 몸매, 옆면의 어두운 띠가 특징입니다.",
+      features: "비늘이 매우 작아 겉보기에 매끈해 보이며, 수질 1급수를 알리는 지표 어종입니다.",
+      cooking: "관찰·생태학습 대상 (방생 권장)",
+      rgb: [126, 122, 96],
+      image: makeFishSvg("Chinese Minnow", "#6F6D52", "#CBC7AF", "#1E293B")
+    },
+    {
+      id: "Siniperca_scherzeri_kr",
+      nameKo: "쏘가리",
+      nameEn: "Golden Mandarin Fish",
+      scientific: "Siniperca scherzeri",
+      family: "꺾지과",
+      dataset: "한국 하천 어류 DB",
+      habitatType: "fresh_kr",
+      habitat: "맑은 강·하천의 바위·암반 여울",
+      season: "연중 (금어기 4~6월 지역별 상이)",
+      legalLimit: "18cm 이하 포획금지",
+      summary: "황갈색 몸체에 표범 무늬 같은 진한 흑갈색 반점과 날카로운 등지느러미 가시를 지닌 민물 최상위 포식자입니다.",
+      features: "아래턱이 돌출된 큰 입을 가졌으며, 몸 전체에 둥글거나 불규칙한 암갈색 표범 반점이 뚜렷합니다.",
+      cooking: "쏘가리 매운탕, 회",
+      rgb: [148, 128, 86],
+      image: makeFishSvg("Mandarin Fish", "#9E844B", "#DFC993", "#1F2937")
+    },
+    {
+      id: "Coreoperca_herzi_kr",
+      nameKo: "꺽지",
+      nameEn: "Korean Perch",
+      scientific: "Coreoperca herzi",
+      family: "꺾지과",
+      dataset: "한국 하천 어류 DB",
+      habitatType: "fresh_kr",
+      habitat: "맑은 하천 중·상류 자갈·바위 틈",
+      season: "5월 ~ 6월",
+      legalLimit: "관찰 후 방생 권장",
+      summary: "아가미뚜껑 뒤쪽에 선명한 청남색 눈 모양 반점과 몸통의 7~8개 세로 줄무늬가 특징인 한국 고유종입니다.",
+      features: "쏘가리와 같은 과이지만 몸이 더 작고 통통하며, 아가미뚜껑의 파란 반점이 확실한 구분점입니다.",
+      cooking: "관찰·생태학습 대상",
+      rgb: [128, 114, 92],
+      image: makeFishSvg("Korean Perch", "#7C6D55", "#C9BA9D", "#2563EB")
+    },
+    {
+      id: "Micropterus_salmoides_kr",
+      nameKo: "배스 (큰입배스)",
+      nameEn: "Largemouth Bass",
+      scientific: "Micropterus salmoides",
+      family: "검정우럭과",
+      dataset: "한국 하천 어류 DB · 외래종",
+      habitatType: "fresh_kr",
+      habitat: "전국 하천·저수지·호수",
+      season: "봄 ~ 가을",
+      legalLimit: "생태계교란 생물 (방생 금지)",
+      summary: "위턱 뒤끝이 눈 뒤쪽까지 크게 찢어진 입과 몸 옆면의 불규칙한 검은 가로 띠가 특징인 외래 육식어입니다.",
+      features: "등쪽은 짙은 올리브녹색, 배쪽은 흰색이며 등지느러미가 앞쪽 가시부와 뒤쪽 연조부로 깊이 패여 나뉩니다.",
+      cooking: "피시앤칩스, 튀김 (생태계교란종 퇴치 대상)",
+      rgb: [104, 124, 94],
+      image: makeFishSvg("Largemouth Bass", "#556E4B", "#D3DFCC", "#111827")
+    },
+    {
+      id: "Pagrus_major_01",
+      nameKo: "참돔",
+      nameEn: "Red Sea Bream",
+      scientific: "Pagrus major",
+      family: "도미과",
+      dataset: "한국 연근해 · Kaggle",
+      habitatType: "marine",
+      habitat: "남해·서해·제주 암초 및 모래 바닥",
+      season: "11월 ~ 4월 (봄·겨울)",
+      legalLimit: "24cm 이하 포획금지",
+      summary: "선홍빛 체색에 코발트색 미세 반점이 흩어져 있으며 꼬리지느러미 끝이 검게 물든 대표 고급 어종입니다.",
+      features: "몸은 타원형으로 측편되어 있고, 등쪽은 붉은빛, 배쪽은 은백색입니다. 꼬리지느러미 뒤쪽 가장자리가 검은 것이 핵심 구분점입니다.",
+      cooking: "숙성회, 마스까와(껍질 숙회), 도미솥밥, 맑은 지리탕",
+      rgb: [215, 112, 118],
+      image: makeFishSvg("Red Sea Bream", "#E86F7A", "#F4D0D4", "#38BDF8")
+    },
+    {
+      id: "Paralichthys_olivaceus_10",
+      nameKo: "광어 (넙치)",
+      nameEn: "Olive Flounder",
+      scientific: "Paralichthys olivaceus",
+      family: "넙치과",
+      dataset: "한국 연근해 DB",
+      habitatType: "marine",
+      habitat: "서해·남해·제주 모래바닥",
+      season: "11월 ~ 2월",
+      legalLimit: "35cm 이하 포획금지",
+      summary: "배를 아래로 두었을 때 눈이 왼쪽으로 몰려 있으며 입이 크고 날카로운 이빨을 가진 대표 저서 어종입니다.",
+      features: "좌광우도(왼쪽 눈=광어) 법칙이 대표적이며, 유안측은 황갈색에 백색·흑갈색 얼룩이 섞여 있고 무안측은 순백색입니다.",
+      cooking: "활어회, 지느러미(엔가와) 초밥, 매운탕",
+      rgb: [138, 122, 98],
+      image: makeFishSvg("Olive Flounder", "#8C7853", "#C5B495", "#F8FAFC")
+    },
+    {
+      id: "Sebastes_schlegelii_11",
+      nameKo: "우럭 (조피볼락)",
+      nameEn: "Korean Rockfish",
+      scientific: "Sebastes schlegelii",
+      family: "양볼락과",
+      dataset: "한국 연근해 DB",
+      habitatType: "marine",
+      habitat: "서해·남해 암초·방파제·어초",
+      season: "10월 ~ 3월",
+      legalLimit: "23cm 이하 포획금지",
+      summary: "짙은 흑갈색 체색과 날카로운 등지느러미 가시, 눈 아래 뻗은 어두운 방사형 띠가 특징인 국민 낚시 어종입니다.",
+      features: "머리가 크고 아래턱이 돌출되어 있으며, 눈 아래 뼈에 날카로운 가시가 있고 꼬리지느러미 끝이 둥그스름합니다.",
+      cooking: "우럭회, 매운탕, 우럭젓국, 찜",
+      rgb: [76, 80, 84],
+      image: makeFishSvg("Korean Rockfish", "#3C424A", "#7C848E", "#111827")
+    },
+    {
+      id: "Scomber_japonicus_12",
+      nameKo: "고등어",
+      nameEn: "Chub Mackerel",
+      scientific: "Scomber japonicus",
+      family: "고등어과",
+      dataset: "한국 연근해 DB",
+      habitatType: "marine",
+      habitat: "남해·동해·제주 연근해 표층",
+      season: "9월 ~ 12월",
+      legalLimit: "21cm 이하 포획금지",
+      summary: "짙은 청록색 등 위로 물결치는 검은 호랑이 무늬와 꼬리 자루의 작은 토막지느러미가 선명합니다.",
+      features: "방추형의 매끈한 유선형 체형이며 등쪽은 청록색 물결무늬, 배쪽은 깨끗한 은백색입니다.",
+      cooking: "자반구이, 시메사바(초절임), 무조림, 활고등어회",
+      rgb: [64, 114, 152],
+      image: makeFishSvg("Chub Mackerel", "#2B608C", "#D8E5F0", "#0F172A")
+    },
+    {
+      id: "Acanthopagrus_schlegelii_13",
+      nameKo: "감성돔",
+      nameEn: "Black Porgy",
+      scientific: "Acanthopagrus schlegelii",
+      family: "도미과",
+      dataset: "한국 연근해 DB",
+      habitatType: "marine",
+      habitat: "전 연안 갯바위·방파제·만 내",
+      season: "10월 ~ 3월",
+      legalLimit: "25cm 이하 포획금지",
+      summary: "금속성 은흑색 광택과 배지느러미·뒷지느러미의 짙은 검은빛이 감도는 바다낚시의 제왕입니다.",
+      features: "체고가 높고 납작하며 빛에 따라 은회색~흑갈색으로 변합니다.",
+      cooking: "감성돔 회, 유비끼, 맑은 탕, 소금구이",
+      rgb: [94, 98, 108],
+      image: makeFishSvg("Black Porgy", "#4D5562", "#B8C0CC", "#1E293B")
+    },
+    {
+      id: "Oplegnathus_fasciatus_14",
+      nameKo: "돌돔",
+      nameEn: "Barred Knifejaw",
+      scientific: "Oplegnathus fasciatus",
+      family: "돌돔과",
+      dataset: "한국 연근해 DB",
+      habitatType: "marine",
+      habitat: "제주·남해 외해 갯바위 암초",
+      season: "6월 ~ 10월",
+      legalLimit: "24cm 이하 포획금지",
+      summary: "선명한 7개의 검은 세로 줄무늬와 성게·소라 껍데기도 깨무는 새 부리 같은 단단한 이빨이 특징입니다.",
+      features: "유어~중형 개체는 굵은 흑백 7줄 띠가 뚜렷하고, 대형 수컷은 입 주위가 검게 변합니다.",
+      cooking: "돌돔회, 껍질 숙회, 지리탕",
+      rgb: [108, 112, 118],
+      image: makeFishSvg("Barred Knifejaw", "#4B5563", "#CBD5E1", "#0F172A")
+    },
+    {
+      id: "Seriola_quinqueradiata_15",
+      nameKo: "방어",
+      nameEn: "Japanese Amberjack",
+      scientific: "Seriola quinqueradiata",
+      family: "전갱이과",
+      dataset: "한국 연근해 DB",
+      habitatType: "marine",
+      habitat: "동해·제주·남해 회유성",
+      season: "11월 ~ 2월 (겨울 대방어)",
+      legalLimit: "제한 없음",
+      summary: "주둥이 끝에서 꼬리까지 희미한 황색 세로띠가 이어지고 위턱 뒤끝이 직각으로 각진 대형 회유어입니다.",
+      features: "위턱 뒤쪽 모서리가 각져 있고 가슴지느러미와 배지느러미 길이가 비슷합니다.",
+      cooking: "대방어 부위별 숙성회, 방어머리 조림, 샤브샤브",
+      rgb: [112, 136, 154],
+      image: makeFishSvg("Japanese Amberjack", "#4B6D88", "#E4ECF2", "#EAB308")
+    },
+    {
+      id: "Dicentrarchus_labrax_03",
+      nameKo: "농어",
+      nameEn: "Sea Bass",
+      scientific: "Lateolabrax japonicus",
+      family: "농어과",
+      dataset: "한국 연근해 · Kaggle",
+      habitatType: "marine",
+      habitat: "연안 암초·기수역",
+      season: "6월 ~ 9월",
+      legalLimit: "30cm 이하 포획금지",
+      summary: "유선형의 은빛 몸체와 날렵한 주둥이를 가진 대표 연안 포식 어종입니다.",
+      features: "등지느러미가 두 개로 분리되어 있으며 전체적으로 은백색 광택이 강하고 아래턱이 약간 돌출됩니다.",
+      cooking: "생선회, 버터 팬시어링, 농어찜",
+      rgb: [162, 174, 186],
+      image: makeFishSvg("Sea Bass", "#7D8FA3", "#E2E8F0", "#CBD5E1")
+    },
+    {
+      id: "Trachurus_trachurus_04",
+      nameKo: "전갱이",
+      nameEn: "Horse Mackerel",
+      scientific: "Trachurus japonicus",
+      family: "전갱이과",
+      dataset: "한국 연근해 · Kaggle",
+      habitatType: "marine",
+      habitat: "한국 전 연안·표중층 회유",
+      season: "6월 ~ 10월",
+      legalLimit: "제한 없음",
+      summary: "몸 옆면 중앙을 따라 꼬리까지 이어진 단단한 모비늘(경린) 줄이 가장 확실한 동정 포인트입니다.",
+      features: "등쪽은 청록색, 배쪽은 은백색이며 측선 전체에 날카로운 모비늘이 톱니처럼 배열되어 있습니다.",
+      cooking: "전갱이 회(아지), 초절임, 후라이, 소금구이",
+      rgb: [110, 146, 176],
+      image: makeFishSvg("Horse Mackerel", "#4E79A7", "#DCE6F2", "#93C5FD")
+    },
+    {
+      id: "Oncorhynchus_mykiss_08",
+      nameKo: "무지개송어",
+      nameEn: "Rainbow Trout",
+      scientific: "Oncorhynchus mykiss",
+      family: "연어과",
+      dataset: "Kaggle · 냉수 담수",
+      habitatType: "fresh_kr",
+      habitat: "차가운 계곡수·청정 냉수역",
+      season: "12월 ~ 3월 (겨울)",
+      legalLimit: "제한 없음",
+      summary: "몸 중앙을 가로지르는 분홍빛 무지개 띠와 등·꼬리지느러미의 작은 흑점, 기름지느러미가 특징입니다.",
+      features: "등지느러미 뒤쪽에 연어과 특유의 기름지느러미가 있고 몸 전체에 미세한 검은 반점이 고르게 분포합니다.",
+      cooking: "송어회 무침, 훈제 스테이크, 버터구이",
+      rgb: [164, 140, 152],
+      image: makeFishSvg("Rainbow Trout", "#5A8B7A", "#E295A8", "#1E293B")
+    },
+    {
+      id: "Penaeus_monodon_09",
+      nameKo: "새우류",
+      nameEn: "Shrimp",
+      scientific: "Penaeidae spp.",
+      family: "보리새우과",
+      dataset: "한국 연근해 · Kaggle",
+      habitatType: "marine",
+      habitat: "서해·남해 갯벌 및 연안 모래바닥",
+      season: "9월 ~ 11월",
+      legalLimit: "제한 없음",
+      summary: "길게 뻗은 더듬이와 톱니 모양 이마뿔, 반투명한 마디 갑각을 지닌 갑각류 클래스입니다.",
+      features: "긴 촉각과 여러 쌍의 보행다리, 부채꼴 꼬리지느러미가 명확히 구분됩니다.",
+      cooking: "소금구이, 새우장, 튀김, 감바스",
+      rgb: [224, 156, 134],
+      image: makeFishSvg("Shrimp", "#EA8A66", "#FADCD1", "#FFFFFF")
+    }
+  ];
+
+  // ===== Application State =====
+  const STORAGE_KEYS = {
+    SAVED: "fish_dive_saved_v3",
+    RECENT: "fish_dive_recent_v3",
+    CUSTOM_DB: "fish_dive_custom_db_v2"
+  };
+
+  function loadJson(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch (_) { return fallback; }
+  }
+  function saveJson(key, val) {
+    try { localStorage.setItem(key, JSON.stringify(val)); } catch (_) {}
+  }
+
+  let customDb = loadJson(STORAGE_KEYS.CUSTOM_DB, []);
+  let kaggleDb = [...INITIAL_KAGGLE_DB, ...customDb];
+
+
+  let activeTab = "scan";
+  let currentResult = {
+    species: kaggleDb[0],
+    image: kaggleDb[0].image,
+    confidence: 98.4,
+    partScores: { shape: 99, fin: 98, color: 99, head: 97 },
+    top3: [
+      { id: "Zacco_temminckii_kr", nameKo: "갈겨니 (참갈겨니)", nameEn: "Dark Chub", score: 98.4 },
+      { id: "Zacco_platypus_kr", nameKo: "피라미", nameEn: "Pale Chub", score: 1.2 },
+      { id: "Pungtungia_herzi_kr", nameKo: "돌고기 (가는돌고기)", nameEn: "Striped Shiner", score: 0.4 }
+    ],
+    reason: "몸 옆면을 가로지르는 굵은 흑청색 띠와 노란빛 지느러미가 한국 하천 갈겨니 표본과 일치합니다.",
+    timestamp: new Date().toISOString()
+  };
+
+  let savedItems = loadJson(STORAGE_KEYS.SAVED, [
+    {
+      uid: "seed-1",
+      speciesId: "Zacco_temminckii_kr",
+      nameKo: "갈겨니 (참갈겨니)",
+      nameEn: "Dark Chub",
+      scientific: "Nipponocypris temminckii",
+      family: "잉어과",
+      image: INITIAL_KAGGLE_DB[0].image,
+      confidence: 98.4,
+      locationName: "충남 홍성 홍성천",
+      lat: 36.6012,
+      lon: 126.6608,
+      savedAt: "2026-12-23"
+    },
+    {
+      uid: "seed-2",
+      speciesId: "Pagrus_major_01",
+      nameKo: "참돔",
+      nameEn: "Red Sea Bream",
+      scientific: "Pagrus major",
+      family: "도미과",
+      image: INITIAL_KAGGLE_DB[12].image,
+      confidence: 96.2,
+      locationName: "충남 홍성 남당항",
+      lat: 36.536,
+      lon: 126.469,
+      savedAt: "2026-12-23"
+    }
+  ]);
+
+  let recentItems = loadJson(STORAGE_KEYS.RECENT, [
+    {
+      speciesId: "Zacco_temminckii_kr",
+      nameKo: "갈겨니 (참갈겨니)",
+      nameEn: "Dark Chub",
+      family: "잉어과",
+      confidence: 98.4,
+      image: INITIAL_KAGGLE_DB[0].image,
+      summary: INITIAL_KAGGLE_DB[0].summary,
+      timestamp: new Date().toLocaleDateString("ko-KR")
+    }
+  ]);
+
+  let focusedSavedUid = savedItems[0] ? savedItems[0].uid : null;
+  let pickMapMode = false;
+  let isScanning = false;
+  let cameraStream = null;
+  let cameraFacingMode = "environment";
+
+  // ===== Geo Projection for Korea SVG (500 x 540) =====
+  // Lon: 124.5 -> 131.5, Lat: 38.8 -> 32.8
+  function geoToSvg(lat, lon) {
+    const x = ((lon - 124.5) / (131.5 - 124.5)) * 500;
+    const y = ((38.8 - lat) / (38.8 - 32.8)) * 540;
+    return {
+      x: Math.max(18, Math.min(482, x)),
+      y: Math.max(18, Math.min(522, y))
+    };
+  }
+  function svgToGeo(x, y) {
+    const lon = 124.5 + (x / 500) * (131.5 - 124.5);
+    const lat = 38.8 - (y / 540) * (38.8 - 32.8);
+    return { lat: Number(lat.toFixed(4)), lon: Number(lon.toFixed(4)) };
+  }
+
+  // ===== Helper: Resize Image DataURL for Fast & Reliable Vision API =====
+  function resizeImageFile(fileOrDataUrl, maxSide = 768) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => {
+        let w = img.width, h = img.height;
+        if (w > maxSide || h > maxSide) {
+          if (w >= h) { h = Math.round((h * maxSide) / w); w = maxSide; }
+          else { w = Math.round((w * maxSide) / h); h = maxSide; }
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, w, h);
+
+        // Extract average RGB telemetry for local fallback scoring
+        let r = 120, g = 135, b = 150;
+        try {
+          const sample = ctx.getImageData(Math.floor(w * 0.2), Math.floor(h * 0.2), Math.max(1, Math.floor(w * 0.6)), Math.max(1, Math.floor(h * 0.6))).data;
+          let sr = 0, sg = 0, sb = 0, cnt = 0;
+          for (let i = 0; i < sample.length; i += 16) {
+            sr += sample[i]; sg += sample[i+1]; sb += sample[i+2]; cnt++;
+          }
+          if (cnt > 0) { r = Math.round(sr / cnt); g = Math.round(sg / cnt); b = Math.round(sb / cnt); }
+        } catch (_) {}
+
+        resolve({
+          dataUrl: canvas.toDataURL("image/jpeg", 0.90),
+          rgb: [r, g, b],
+          width: w,
+          height: h
+        });
+      };
+      img.onerror = reject;
+
+      if (typeof fileOrDataUrl === "string") {
+        img.src = fileOrDataUrl;
+      } else {
+        const reader = new FileReader();
+        reader.onload = e => { img.src = e.target.result; };
+        reader.onerror = reject;
+        reader.readAsDataURL(fileOrDataUrl);
+      }
+    });
+  }
+
+  // ===== Local RGB Telemetry Fallback Matcher (Only if API network/quota fails) =====
+  function localFallbackMatch(rgb) {
+    const scored = kaggleDb.map(sp => {
+      const [tr, tg, tb] = sp.rgb || [140, 140, 140];
+      const dist = Math.sqrt((rgb[0]-tr)**2 + (rgb[1]-tg)**2 + (rgb[2]-tb)**2);
+      const score = Math.max(18, Math.min(91.5, Number((96 - dist * 0.28).toFixed(1))));
+      return { sp, score };
+    }).sort((a, b) => b.score - a.score);
+
+    const best = scored[0];
+    return {
+      species: best.sp,
+      confidence: best.score,
+      partScores: {
+        shape: Math.round(best.score),
+        fin: Math.max(50, Math.round(best.score - 3)),
+        color: Math.min(97, Math.round(best.score + 2)),
+        head: Math.max(50, Math.round(best.score - 2))
+      },
+      top3: scored.slice(0, 3).map((x, idx) => ({
+        id: x.sp.id,
+        nameKo: x.sp.nameKo,
+        nameEn: x.sp.nameEn,
+        score: idx === 0 ? x.score : Number((x.score * (0.45 - idx * 0.12)).toFixed(1))
+      })),
+      reason: "오프라인 색채·형태 기준 Kaggle DB 근사 매칭 결과입니다. (API 연결 실패 시 자동 전환)"
+    };
+  }
+
+  // ===== Secure Server-Side Vision API Call (/api/analyze) =====
+  async function callBackendProxy(payload) {
+    const resp = await fetch(API_ENDPOINT, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+    const parsed = await resp.json().catch(() => ({}));
+    if (!resp.ok) {
+      throw new Error(parsed.error || `서버 분석 오류 (${resp.status})`);
+    }
+    if (parsed && parsed.error) {
+      throw new Error(parsed.error);
+    }
+    return parsed;
+  }
+
+  async function analyzeWithVisionAPI(dataUrl, rgb) {
+    const dbCatalog = kaggleDb.map(s => `${s.id} | ${s.nameKo} (${s.nameEn}, ${s.scientific})`).join("\n");
+    const parsed = await callBackendProxy({ dataUrl, dbCatalog });
+
+    let matched = null;
+    if (parsed.matchedId && parsed.matchedId !== "custom") {
+      matched = kaggleDb.find(s => s.id === parsed.matchedId) || null;
+    }
+    if (!matched && parsed.customNameKo) {
+      const baseKo = String(parsed.customNameKo).split("(")[0].trim();
+      matched = kaggleDb.find(s => s.nameKo.includes(baseKo) || baseKo.includes(s.nameKo.split("(")[0].trim())) || null;
+    }
+    if (!matched && parsed.top3?.[0]?.id && parsed.top3[0].id !== "custom" && parsed.matchedId !== "custom") {
+      matched = kaggleDb.find(s => s.id === parsed.top3[0].id) || null;
+    }
+
+    if (!matched) {
+      matched = {
+        id: "custom_" + Date.now(),
+        nameKo: parsed.customNameKo || (parsed.isFish === false ? "어종 미확인" : "미등록 어종"),
+        nameEn: parsed.customNameEn || "Unlisted Specimen",
+        scientific: parsed.customScientific || "Pisces sp.",
+        family: parsed.customFamily || "AI 분석 어종",
+        dataset: "Vision AI 확장 판별",
+        habitatType: "marine",
+        habitat: "연안·해양",
+        season: "정보 확인 필요",
+        legalLimit: "지역별 규정 확인",
+        summary: parsed.customSummary || parsed.reason || "이미지 형태학 기반으로 판별된 어종입니다.",
+        features: parsed.reason || "AI 비전 분석 결과입니다.",
+        cooking: "어종 확인 후 조리 권장",
+        rgb,
+        image: dataUrl
+      };
+    }
+
+    const conf = Math.max(1, Math.min(99.9, Number(parsed.confidence || 88.5)));
+    const top3 = (Array.isArray(parsed.top3) && parsed.top3.length > 0)
+      ? parsed.top3.slice(0, 3).map(t => ({
+          id: t.id || matched.id,
+          nameKo: t.nameKo || matched.nameKo,
+          nameEn: t.nameEn || matched.nameEn,
+          score: Math.max(0.1, Math.min(99.9, Number(t.score || 10)))
+        }))
+      : [{ id: matched.id, nameKo: matched.nameKo, nameEn: matched.nameEn, score: conf }];
+
+    return {
+      species: matched,
+      confidence: conf,
+      partScores: {
+        shape: Math.round(parsed.partScores?.shape ?? conf),
+        fin: Math.round(parsed.partScores?.fin ?? Math.max(50, conf - 2)),
+        color: Math.round(parsed.partScores?.color ?? conf),
+        head: Math.round(parsed.partScores?.head ?? Math.max(50, conf - 1))
+      },
+      top3,
+      reason: parsed.reason || matched.summary
+    };
+  }
+
+  // ===== Run Full Image Classification Pipeline =====
+  async function runClassification(fileOrDataUrl) {
+    if (isScanning) return;
+    isScanning = true;
+    setStatus("이미지 전처리 및 Kaggle DB 대조 중...", false);
+    document.getElementById("scanOverlay").classList.remove("hidden");
+    document.getElementById("scanOverlayText").textContent = "Kaggle DB 일치율 분석 중...";
+
+    try {
+      const { dataUrl, rgb } = await resizeImageFile(fileOrDataUrl);
+      document.getElementById("cardImg").src = dataUrl;
+
+      let res;
+      let usedFallback = false;
+      try {
+        res = await analyzeWithVisionAPI(dataUrl, rgb);
+      } catch (apiErr) {
+        console.warn("Vision API error:", apiErr);
+        usedFallback = true;
+        res = localFallbackMatch(rgb);
+        setStatus(`API 응답 오류(${apiErr.message})로 로컬 근사 매칭을 표시했습니다.`, true);
+      }
+
+      currentResult = {
+        species: res.species,
+        image: dataUrl,
+        confidence: res.confidence,
+        partScores: res.partScores,
+        top3: res.top3,
+        reason: res.reason,
+        timestamp: new Date().toISOString()
+      };
+
+      // Add to recent history
+      recentItems.unshift({
+        speciesId: res.species.id,
+        nameKo: res.species.nameKo,
+        nameEn: res.species.nameEn,
+        family: res.species.family,
+        confidence: res.confidence,
+        image: dataUrl,
+        summary: res.reason || res.species.summary,
+        timestamp: new Date().toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" })
+      });
+      recentItems = recentItems.slice(0, 18);
+      saveJson(STORAGE_KEYS.RECENT, recentItems);
+
+      if (!usedFallback) {
+        setStatus(`판별 완료 · ${res.species.nameKo} (${res.confidence.toFixed(1)}%)`, false);
+      }
+      renderMainCard();
+      renderProbDrawers();
+      renderRecent();
+      closeModal("mobileScanModal");
+      switchTab("scan");
+    } catch (err) {
+      setStatus("이미지를 읽는 중 오류가 발생했습니다: " + err.message, true);
+    } finally {
+      isScanning = false;
+      document.getElementById("scanOverlay").classList.add("hidden");
+    }
+  }
+
+  function setStatus(msg, isError) {
+    ["desktopStatusMsg", "mobileStatusMsg"].forEach(id => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.textContent = msg || "";
+      el.classList.toggle("error", !!isError);
+    });
+  }
+
+  // ===== Render Functions =====
+  function renderMainCard() {
+    const sp = currentResult.species;
+    document.getElementById("cardImg").src = currentResult.image || sp.image;
+    document.getElementById("cardBadge").textContent = `${sp.habitatType === "fresh_kr" ? "한국 민물" : "FISH DIVE"} · ${sp.family}`;
+    document.getElementById("cardTitle").textContent = sp.nameKo;
+    document.getElementById("cardSci").textContent = `${sp.scientific} · ${sp.nameEn}`;
+    document.getElementById("cardSummary").textContent = currentResult.reason || sp.summary;
+    document.getElementById("cardMatchRate").textContent = `${Number(currentResult.confidence).toFixed(1)}%`;
+    document.getElementById("cardLimit").textContent = sp.legalLimit || "정보 없음";
+
+    const isSaved = savedItems.some(item => item.speciesId === sp.id);
+    const bmIcon = document.getElementById("cardBookmarkIcon");
+    bmIcon.setAttribute("fill", isSaved ? "#FFFFFF" : "none");
+  }
+
+  function buildProbHtml() {
+    const rows = (currentResult.top3 || []).map((item, i) => `
+      <div class="prob-item">
+        <div class="prob-row ${i === 0 ? "top" : "sub"}">
+          <span>${i + 1}. ${escapeHtml(item.nameKo)} <span style="opacity:0.65;font-weight:500;">(${escapeHtml(item.nameEn)})</span></span>
+          <span>${Number(item.score).toFixed(1)}%</span>
+        </div>
+        <div class="prob-track"><div class="prob-fill ${i === 0 ? "top" : ""}" style="width:${Math.min(100, item.score)}%"></div></div>
+      </div>
+    `).join("");
+
+    const ps = currentResult.partScores || { shape: 90, fin: 88, color: 92, head: 89 };
+    return `
+      ${rows}
+      <div class="part-scores">
+        <div class="part-score-box"><div class="k">체형</div><div class="v">${ps.shape}%</div></div>
+        <div class="part-score-box"><div class="k">지느러미</div><div class="v">${ps.fin}%</div></div>
+        <div class="part-score-box"><div class="k">체색·반점</div><div class="v">${ps.color}%</div></div>
+        <div class="part-score-box"><div class="k">두부·구강</div><div class="v">${ps.head}%</div></div>
+      </div>
+    `;
+  }
+
+  function renderProbDrawers() {
+    const html = buildProbHtml();
+    document.getElementById("desktopProbDrawer").innerHTML = html;
+    document.getElementById("mobileProbDrawer").innerHTML = html;
+  }
+
+  function renderRecent() {
+    const grid = document.getElementById("recentGrid");
+    if (!recentItems.length) {
+      grid.innerHTML = `<div style="color:#8E95A0;font-size:14px;">아직 판별 기록이 없습니다. 사진을 올려 첫 어종을 판별해 보세요.</div>`;
+      return;
+    }
+    grid.innerHTML = recentItems.map((it, idx) => `
+      <div class="recent-card" data-recent-idx="${idx}">
+        <img src="${it.image}" alt="${escapeHtml(it.nameKo)}" />
+        <div class="recent-card-body">
+          <div class="recent-card-meta">
+            <span>${escapeHtml(it.family)} · 일치율 ${Number(it.confidence).toFixed(1)}%</span>
+            <span>${escapeHtml(it.timestamp)}</span>
+          </div>
+          <div class="recent-card-name">${escapeHtml(it.nameKo)}</div>
+          <div class="recent-card-desc">${escapeHtml(it.summary)}</div>
+        </div>
+      </div>
+    `).join("");
+
+    grid.querySelectorAll(".recent-card").forEach(el => {
+      el.addEventListener("click", () => {
+        const it = recentItems[Number(el.dataset.recentIdx)];
+        const sp = kaggleDb.find(s => s.id === it.speciesId) || kaggleDb[0];
+        currentResult = {
+          ...currentResult,
+          species: sp,
+          image: it.image,
+          confidence: it.confidence,
+          reason: it.summary
+        };
+        renderMainCard();
+        renderProbDrawers();
+        switchTab("scan");
+      });
+    });
+  }
+
+  function renderEncyclopedia() {
+    document.getElementById("kaggleCountBanner").textContent =
+      `홍성천·한국 민물어종 + 한국 연근해 + Kaggle 통합 총 ${kaggleDb.length}종 탑재`;
+
+    const freshKr = kaggleDb.filter(s => s.habitatType === "fresh_kr" || s.habitatType === "fresh");
+    const marine = kaggleDb.filter(s => s.habitatType !== "fresh_kr" && s.habitatType !== "fresh");
+
+    const buildCells = list => list.map(sp => `
+      <div class="space-cell" data-species-id="${escapeHtml(sp.id)}">
+        <div class="en">${escapeHtml(sp.nameEn)}</div>
+        <div class="ko">${escapeHtml(sp.nameKo)} · ${escapeHtml(sp.family)}</div>
+      </div>
+    `).join("");
+
+    document.getElementById("spaceGridMarine").innerHTML = buildCells(freshKr);
+    document.getElementById("spaceGridFresh").innerHTML = buildCells(marine);
+
+    document.querySelectorAll(".space-cell").forEach(cell => {
+      cell.addEventListener("click", () => {
+        const sp = kaggleDb.find(s => s.id === cell.dataset.speciesId);
+        if (!sp) return;
+        currentResult = {
+          species: sp,
+          image: sp.image,
+          confidence: 100.0,
+          partScores: { shape: 100, fin: 100, color: 100, head: 100 },
+          top3: [{ id: sp.id, nameKo: sp.nameKo, nameEn: sp.nameEn, score: 100 }],
+          reason: sp.summary,
+          timestamp: new Date().toISOString()
+        };
+        renderMainCard();
+        renderProbDrawers();
+        openDetailModal(sp);
+      });
+    });
+  }
+
+  function renderSavedAndMap() {
+    const listEl = document.getElementById("savedList");
+    const pinsLayer = document.getElementById("mapPinsLayer");
+    const barEl = document.getElementById("mapSelectedBar");
+
+    // Populate quick spot dropdown once
+    const spotSelect = document.getElementById("quickSpotSelect");
+    if (spotSelect.options.length <= 1) {
+      KOREA_SPOTS.forEach((spot, i) => {
+        const opt = document.createElement("option");
+        opt.value = String(i);
+        opt.textContent = spot.name;
+        spotSelect.appendChild(opt);
+      });
+    }
+
+    if (!savedItems.length) {
+      listEl.innerHTML = `<div style="padding:28px;border:1px solid var(--border);color:#8E95A0;font-size:14px;">보관된 어종이 없습니다. 판별 카드 우측 상단의 북마크를 눌러 저장해 보세요.</div>`;
+      pinsLayer.innerHTML = "";
+      barEl.innerHTML = `<span style="color:#6B7280;">저장된 어종이 없습니다.</span>`;
+      return;
+    }
+
+    if (!savedItems.some(it => it.uid === focusedSavedUid)) {
+      focusedSavedUid = savedItems[0].uid;
+    }
+
+    // Render SVG Pins
+    pinsLayer.innerHTML = savedItems.map(item => {
+      if (typeof item.lat !== "number" || typeof item.lon !== "number") return "";
+      const { x, y } = geoToSvg(item.lat, item.lon);
+      const isFocused = item.uid === focusedSavedUid;
+      return `
+        <g class="map-pin" data-uid="${escapeHtml(item.uid)}" style="cursor:pointer;">
+          ${isFocused ? `<circle cx="${x}" cy="${y}" r="16" fill="rgba(0,141,255,0.22)" />` : ""}
+          <circle cx="${x}" cy="${y}" r="${isFocused ? 8.5 : 6.5}" fill="${isFocused ? "#008DFF" : "#111111"}" stroke="#FFFFFF" stroke-width="2.5" />
+          <rect x="${x + 11}" y="${y - 12}" width="${Math.max(52, item.nameKo.length * 13 + 14)}" height="22" rx="3" fill="${isFocused ? "#008DFF" : "rgba(17,17,17,0.82)"}" />
+          <text x="${x + 18}" y="${y + 3}" fill="#FFFFFF" font-size="11" font-weight="700">${escapeHtml(item.nameKo)}</text>
+        </g>
+      `;
+    }).join("");
+
+    pinsLayer.querySelectorAll(".map-pin").forEach(pin => {
+      pin.addEventListener("click", (e) => {
+        e.stopPropagation();
+        focusedSavedUid = pin.dataset.uid;
+        renderSavedAndMap();
+      });
+    });
+
+    // Selected info bar
+    const focused = savedItems.find(it => it.uid === focusedSavedUid);
+    if (focused) {
+      const gmapsUrl = `https://www.google.com/maps?q=${focused.lat},${focused.lon}`;
+      barEl.innerHTML = `
+        <div>
+          <strong style="color:#111;">${escapeHtml(focused.nameKo)}</strong>
+          <span style="color:#0074D9;margin-left:8px;font-weight:600;">${escapeHtml(focused.locationName || "위치 미지정")}</span>
+          <span style="color:#8E95A0;margin-left:6px;font-size:12px;">(${focused.lat.toFixed(3)}, ${focused.lon.toFixed(3)})</span>
+        </div>
+        <a href="${gmapsUrl}" target="_blank" rel="noopener noreferrer" class="chip-btn" style="text-decoration:none;">Google 지도 열기 ↗</a>
+      `;
+    }
+
+    // Saved Cards List
+    listEl.innerHTML = savedItems.map(item => {
+      const isFocused = item.uid === focusedSavedUid;
+      return `
+        <div class="saved-item ${isFocused ? "focused" : ""}" data-uid="${escapeHtml(item.uid)}">
+          <img src="${item.image}" alt="${escapeHtml(item.nameKo)}" />
+          <div>
+            <div class="saved-item-top">
+              <div>
+                <div class="saved-item-name">${escapeHtml(item.nameKo)}</div>
+                <div style="font-size:12px;color:#8E95A0;">${escapeHtml(item.family)} · 일치율 ${Number(item.confidence).toFixed(1)}% · ${escapeHtml(item.savedAt)}</div>
+              </div>
+              <button class="chip-btn" data-remove-uid="${escapeHtml(item.uid)}" style="padding:4px 8px;color:#8E95A0;">삭제</button>
+            </div>
+            <div class="saved-item-loc">📍 ${escapeHtml(item.locationName || "충남 홍성 남당항")}</div>
+            <div class="saved-item-actions">
+              <button class="chip-btn" data-edit-loc="${escapeHtml(item.uid)}">장소 이름 수정</button>
+              <a class="chip-btn" href="https://www.google.com/maps?q=${item.lat},${item.lon}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">지도 보기</a>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    listEl.querySelectorAll(".saved-item").forEach(el => {
+      el.addEventListener("click", (e) => {
+        if (e.target.closest("[data-remove-uid]") || e.target.closest("[data-edit-loc]") || e.target.closest("a")) return;
+        focusedSavedUid = el.dataset.uid;
+        renderSavedAndMap();
+      });
+    });
+
+    listEl.querySelectorAll("[data-remove-uid]").forEach(btn => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const uid = btn.dataset.removeUid;
+        savedItems = savedItems.filter(it => it.uid !== uid);
+        saveJson(STORAGE_KEYS.SAVED, savedItems);
+        renderMainCard();
+        renderSavedAndMap();
+      });
+    });
+
+    listEl.querySelectorAll("[data-edit-loc]").forEach(btn => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const item = savedItems.find(it => it.uid === btn.dataset.editLoc);
+        if (!item) return;
+        const nextName = prompt("발견 장소 이름을 입력하세요:", item.locationName || "");
+        if (nextName && nextName.trim()) {
+          item.locationName = nextName.trim();
+          saveJson(STORAGE_KEYS.SAVED, savedItems);
+          renderSavedAndMap();
+        }
+      });
+    });
+  }
+
+  function openDetailModal(sp) {
+    document.getElementById("detailModalTitle").textContent = `${sp.nameKo} (${sp.nameEn})`;
+    const body = document.getElementById("detailModalBody");
+    body.innerHTML = `
+      <img src="${currentResult.species.id === sp.id ? currentResult.image : sp.image}" alt="${escapeHtml(sp.nameKo)}" style="width:100%;aspect-ratio:16/10;object-fit:cover;background:#0B2447;margin-bottom:14px;" />
+      <div style="font-size:13px;color:#0074D9;font-weight:700;">${escapeHtml(sp.dataset)} · ${escapeHtml(sp.scientific)}</div>
+      <p style="font-size:14.5px;line-height:1.6;color:#222;margin-top:8px;">${escapeHtml(sp.features || sp.summary)}</p>
+      <div class="detail-kv-grid">
+        <div class="detail-kv"><div class="k">과명</div><div class="v">${escapeHtml(sp.family)}</div></div>
+        <div class="detail-kv"><div class="k">금지체장</div><div class="v">${escapeHtml(sp.legalLimit || "-")}</div></div>
+        <div class="detail-kv"><div class="k">주요 서식지</div><div class="v">${escapeHtml(sp.habitat || "-")}</div></div>
+        <div class="detail-kv"><div class="k">제철 시기</div><div class="v">${escapeHtml(sp.season || "-")}</div></div>
+      </div>
+      <div style="padding:12px 14px;background:#F7F9FC;font-size:13.5px;line-height:1.5;margin-bottom:16px;">
+        <strong>추천 요리:</strong> ${escapeHtml(sp.cooking || "구이, 탕, 숙성회")}
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn-solid-black" id="detailSaveSpotBtn" style="flex:1;height:44px;font-size:13.5px;">보관함 · 발견 지도에 저장</button>
+      </div>
+    `;
+    document.getElementById("detailSaveSpotBtn").addEventListener("click", () => {
+      toggleBookmarkCurrent(sp, true);
+      closeModal("detailModal");
+      switchTab("saved");
+    });
+    openModal("detailModal");
+  }
+
+  function toggleBookmarkCurrent(speciesOverride, forceAdd = false) {
+    const sp = speciesOverride || currentResult.species;
+    const existingIdx = savedItems.findIndex(it => it.speciesId === sp.id);
+    if (existingIdx >= 0 && !forceAdd) {
+      savedItems.splice(existingIdx, 1);
+    } else if (existingIdx < 0) {
+      const spot = KOREA_SPOTS[0]; // Default 홍성 남당항
+      const newItem = {
+        uid: "bm_" + Date.now(),
+        speciesId: sp.id,
+        nameKo: sp.nameKo,
+        nameEn: sp.nameEn,
+        scientific: sp.scientific,
+        family: sp.family,
+        image: (currentResult.species.id === sp.id ? currentResult.image : sp.image) || sp.image,
+        confidence: currentResult.species.id === sp.id ? currentResult.confidence : 100,
+        locationName: spot.name,
+        lat: spot.lat,
+        lon: spot.lon,
+        savedAt: new Date().toISOString().slice(0, 10)
+      };
+      savedItems.unshift(newItem);
+      focusedSavedUid = newItem.uid;
+    } else if (existingIdx >= 0) {
+      focusedSavedUid = savedItems[existingIdx].uid;
+    }
+    saveJson(STORAGE_KEYS.SAVED, savedItems);
+    renderMainCard();
+    renderSavedAndMap();
+  }
+
+  // ===== Tab & Modal Controls =====
+  function switchTab(tab) {
+    activeTab = tab;
+    ["scan", "recent", "encyclopedia", "saved"].forEach(t => {
+      document.getElementById("tab-" + t).classList.toggle("hidden", t !== tab);
+    });
+    document.querySelectorAll(".nav-tab, .mob-nav-btn").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.tab === tab);
+    });
+    if (tab === "recent") renderRecent();
+    if (tab === "encyclopedia") renderEncyclopedia();
+    if (tab === "saved") renderSavedAndMap();
+  }
+
+  function openModal(id) { document.getElementById(id).classList.add("open"); }
+  function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+
+  // ===== Live Camera with Graceful Fallback (iframe / permission-safe) =====
+  function stopCameraStream() {
+    if (cameraStream) {
+      cameraStream.getTracks().forEach(t => t.stop());
+      cameraStream = null;
+    }
+    const video = document.getElementById("cameraVideo");
+    if (video) video.srcObject = null;
+  }
+
+  async function startCameraModal() {
+    openModal("cameraModal");
+    const fallback = document.getElementById("cameraFallback");
+    const video = document.getElementById("cameraVideo");
+    fallback.classList.add("hidden");
+    stopCameraStream();
+
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      document.getElementById("cameraFallbackTitle").textContent = "HTTPS 환경에서 카메라가 활성화됩니다";
+      document.getElementById("cameraFallbackDesc").textContent =
+        "보안 연결(HTTPS)에서 실시간 카메라를 사용할 수 있습니다. 아래 [기기 기본 카메라 열기]로 바로 촬영할 수 있습니다.";
+      fallback.classList.remove("hidden");
+      return;
+    }
+
+    try {
+      try {
+        cameraStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: cameraFacingMode }, width: { ideal: 1280 }, height: { ideal: 960 } },
+          audio: false
+        });
+      } catch (_) {
+        cameraStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+      }
+      video.srcObject = cameraStream;
+      video.setAttribute("playsinline", "true");
+      video.muted = true;
+      await video.play();
+    } catch (err) {
+      document.getElementById("cameraFallbackTitle").textContent = "카메라 권한이 거부되었거나 장치를 찾을 수 없습니다";
+      document.getElementById("cameraFallbackDesc").textContent =
+        "브라우저 주소창 왼쪽 자물쇠/설정 아이콘에서 카메라 권한을 [허용]으로 변경한 뒤 다시 시도하거나, 아래 [기기 기본 카메라 열기]를 이용해 주세요.";
+      fallback.classList.remove("hidden");
+    }
+  }
+
+  function captureFromVideo() {
+    const video = document.getElementById("cameraVideo");
+    if (!cameraStream || !video.videoWidth) {
+      document.getElementById("nativeCameraInput").click();
+      return;
+    }
+    const canvas = document.createElement("canvas");
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    canvas.getContext("2d").drawImage(video, 0, 0);
+    const dataUrl = canvas.toDataURL("image/jpeg", 0.9);
+    stopCameraStream();
+    closeModal("cameraModal");
+    runClassification(dataUrl);
+  }
+
+  // ===== CSV / JSON Kaggle DB Parser =====
+  function parseAndMergeKaggleText(text, sourceName) {
+    let added = 0;
+    const trimmed = text.trim();
+    if (trimmed.startsWith("[") || trimmed.startsWith("{")) {
+      const json = JSON.parse(trimmed);
+      const arr = Array.isArray(json) ? json : (json.data || json.species || [json]);
+      arr.forEach((row, i) => {
+        const nameEn = row.Species || row.species || row.nameEn || row.label || row.name;
+        if (!nameEn) return;
+        const id = "csv_" + String(nameEn).replace(/\W+/g, "_") + "_" + i;
+        if (kaggleDb.some(s => s.nameEn.toLowerCase() === String(nameEn).toLowerCase())) return;
+        const item = {
+          id,
+          nameKo: row.nameKo || String(nameEn),
+          nameEn: String(nameEn),
+          scientific: row.scientific || String(nameEn),
+          family: row.family || "Kaggle 확장",
+          dataset: sourceName,
+          habitatType: "marine",
+          habitat: row.habitat || "Kaggle 데이터셋 등록 어종",
+          season: row.season || "정보 없음",
+          legalLimit: row.legalLimit || "규정 확인",
+          summary: row.summary || `${sourceName}에서 추가된 어종 클래스입니다.`,
+          features: row.features || `CSV/JSON 임포트 데이터 (${nameEn})`,
+          cooking: row.cooking || "정보 없음",
+          rgb: [130, 150, 170],
+          image: makeFishSvg(String(nameEn), "#3B82F6", "#CBD5E1", "#FFFFFF")
+        };
+        customDb.push(item);
+        added++;
+      });
+    } else {
+      const lines = trimmed.split(/\r?\n/).filter(Boolean);
+      if (lines.length < 2) throw new Error("CSV 헤더와 데이터가 필요합니다.");
+      const headers = lines[0].split(",").map(h => h.trim().toLowerCase());
+      const spIdx = headers.findIndex(h => ["species", "name", "label", "class", "fish", "nameen"].includes(h));
+      const col = spIdx >= 0 ? spIdx : 0;
+      const seen = new Set(kaggleDb.map(s => s.nameEn.toLowerCase()));
+
+      for (let i = 1; i < lines.length; i++) {
+        const cols = lines[i].split(",").map(c => c.trim().replace(/^"|"$/g, ""));
+        const nameEn = cols[col];
+        if (!nameEn || seen.has(nameEn.toLowerCase())) continue;
+        seen.add(nameEn.toLowerCase());
+        customDb.push({
+          id: "csv_" + nameEn.replace(/\W+/g, "_") + "_" + i,
+          nameKo: nameEn,
+          nameEn,
+          scientific: nameEn,
+          family: "Kaggle CSV",
+          dataset: sourceName,
+          habitatType: "marine",
+          habitat: "Kaggle CSV 임포트",
+          season: "-",
+          legalLimit: "규정 확인",
+          summary: `${sourceName} 데이터셋에서 연동된 ${nameEn} 클래스입니다.`,
+          features: `Kaggle CSV 컬럼(${headers[col] || "col0"})에서 자동 추출됨`,
+          cooking: "-",
+          rgb: [120, 148, 176],
+          image: makeFishSvg(nameEn, "#2563EB", "#DBEAFE", "#FFFFFF")
+        });
+        added++;
+      }
+    }
+    kaggleDb = [...INITIAL_KAGGLE_DB, ...customDb];
+    saveJson(STORAGE_KEYS.CUSTOM_DB, customDb);
+    renderEncyclopedia();
+    return added;
+  }
+
+  function escapeHtml(str) {
+    return String(str || "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+  }
+
+  function downloadFile(filename, content, mime) {
+    const blob = new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  // ===== Event Bindings =====
+  document.querySelectorAll(".nav-tab, .mob-nav-btn").forEach(btn => {
+    btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+  });
+
+  document.querySelectorAll("[data-close]").forEach(btn => {
+    btn.addEventListener("click", () => closeModal(btn.dataset.close));
+  });
+
+  document.querySelectorAll(".modal-backdrop").forEach(bd => {
+    bd.addEventListener("click", (e) => {
+      if (e.target === bd) {
+        if (bd.id === "cameraModal") stopCameraStream();
+        bd.classList.remove("open");
+      }
+    });
+  });
+
+  // Main Card Actions
+  document.getElementById("cardBookmarkBtn").addEventListener("click", () => toggleBookmarkCurrent());
+  document.getElementById("openDetailBtn").addEventListener("click", () => openDetailModal(currentResult.species));
+
+  // Drop Zones & Buttons
+  ["desktopDropZone", "mobileDropZone"].forEach(id => {
+    const dz = document.getElementById(id);
+    dz.addEventListener("click", () => document.getElementById("fileInput").click());
+    dz.addEventListener("dragover", e => { e.preventDefault(); dz.classList.add("dragover"); });
+    dz.addEventListener("dragleave", () => dz.classList.remove("dragover"));
+    dz.addEventListener("drop", e => {
+      e.preventDefault();
+      dz.classList.remove("dragover");
+      const file = e.dataTransfer?.files?.[0];
+      if (file && file.type.startsWith("image/")) runClassification(file);
+    });
+  });
+
+  document.getElementById("desktopImportBtn").addEventListener("click", () => document.getElementById("fileInput").click());
+  document.getElementById("mobileImportBtn").addEventListener("click", () => document.getElementById("fileInput").click());
+  document.getElementById("desktopCameraBtn").addEventListener("click", startCameraModal);
+  document.getElementById("mobileCameraBtn").addEventListener("click", () => {
+    closeModal("mobileScanModal");
+    startCameraModal();
+  });
+  document.getElementById("mobileFabBtn").addEventListener("click", () => openModal("mobileScanModal"));
+
+  document.getElementById("fileInput").addEventListener("change", e => {
+    const f = e.target.files?.[0];
+    if (f) runClassification(f);
+    e.target.value = "";
+  });
+  document.getElementById("nativeCameraInput").addEventListener("change", e => {
+    const f = e.target.files?.[0];
+    if (f) {
+      stopCameraStream();
+      closeModal("cameraModal");
+      runClassification(f);
+    }
+    e.target.value = "";
+  });
+
+  // Ctrl+V Paste Image Support
+  window.addEventListener("paste", e => {
+    const items = e.clipboardData?.items;
+    if (!items) return;
+    for (const it of items) {
+      if (it.type.startsWith("image/")) {
+        const file = it.getAsFile();
+        if (file) runClassification(file);
+        break;
+      }
+    }
+  });
+
+  // Details Toggle ("자세히 보기")
+  document.getElementById("desktopDetailsToggle").addEventListener("click", () => {
+    const dr = document.getElementById("desktopProbDrawer");
+    dr.classList.toggle("open");
+  });
+  document.getElementById("mobileDetailsToggle").addEventListener("click", () => {
+    const dr = document.getElementById("mobileProbDrawer");
+    dr.classList.toggle("open");
+  });
+
+  // Camera Modal Controls
+  document.getElementById("closeCameraBtn").addEventListener("click", () => { stopCameraStream(); closeModal("cameraModal"); });
+  document.getElementById("captureShotBtn").addEventListener("click", captureFromVideo);
+  document.getElementById("nativeCameraTriggerBtn").addEventListener("click", () => document.getElementById("nativeCameraInput").click());
+  document.getElementById("nativeCameraAltBtn").addEventListener("click", () => document.getElementById("nativeCameraInput").click());
+  document.getElementById("retryCameraBtn").addEventListener("click", startCameraModal);
+  document.getElementById("flipCameraBtn").addEventListener("click", () => {
+    cameraFacingMode = cameraFacingMode === "environment" ? "user" : "environment";
+    startCameraModal();
+  });
+
+  // Search Modal
+  document.getElementById("openSearchBtn").addEventListener("click", () => {
+    openModal("searchModal");
+    const inp = document.getElementById("searchInput");
+    inp.value = "";
+    renderSearchResults("");
+    setTimeout(() => inp.focus(), 60);
+  });
+  document.getElementById("searchInput").addEventListener("input", e => renderSearchResults(e.target.value));
+
+  function renderSearchResults(q) {
+    const term = q.trim().toLowerCase();
+    const matches = kaggleDb.filter(s =>
+      !term ||
+      s.nameKo.toLowerCase().includes(term) ||
+      s.nameEn.toLowerCase().includes(term) ||
+      s.scientific.toLowerCase().includes(term) ||
+      s.family.toLowerCase().includes(term)
+    ).slice(0, 12);
+
+    const wrap = document.getElementById("searchResults");
+    if (!matches.length) {
+      wrap.innerHTML = `<div style="color:#8E95A0;font-size:13.5px;padding:10px 0;">일치하는 어종이 없습니다.</div>`;
+      return;
+    }
+    wrap.innerHTML = matches.map(sp => `
+      <div data-pick-sp="${escapeHtml(sp.id)}" style="padding:12px 14px;border:1px solid var(--border);cursor:pointer;display:flex;justify-content:space-between;align-items:center;">
+        <div>
+          <div style="font-weight:700;font-size:15px;">${escapeHtml(sp.nameKo)} <span style="font-size:12.5px;color:#6B7280;font-weight:500;">${escapeHtml(sp.nameEn)}</span></div>
+          <div style="font-size:12px;color:#8E95A0;margin-top:2px;">${escapeHtml(sp.family)} · ${escapeHtml(sp.scientific)}</div>
+        </div>
+        <span style="color:#008DFF;font-size:12.5px;font-weight:700;">보기 ›</span>
+      </div>
+    `).join("");
+
+    wrap.querySelectorAll("[data-pick-sp]").forEach(el => {
+      el.addEventListener("click", () => {
+        const sp = kaggleDb.find(s => s.id === el.dataset.pickSp);
+        if (!sp) return;
+        currentResult = {
+          species: sp,
+          image: sp.image,
+          confidence: 100,
+          partScores: { shape: 100, fin: 100, color: 100, head: 100 },
+          top3: [{ id: sp.id, nameKo: sp.nameKo, nameEn: sp.nameEn, score: 100 }],
+          reason: sp.summary,
+          timestamp: new Date().toISOString()
+        };
+        renderMainCard();
+        renderProbDrawers();
+        closeModal("searchModal");
+        switchTab("scan");
+      });
+    });
+  }
+
+  // Settings Modal
+  document.getElementById("openSettingsBtn").addEventListener("click", () => {
+    document.getElementById("dbImportStatus").textContent = `현재 총 ${kaggleDb.length}종 활성화됨`;
+    openModal("settingsModal");
+  });
+  document.getElementById("uploadCsvBtn").addEventListener("click", () => document.getElementById("csvInput").click());
+  document.getElementById("csvInput").addEventListener("change", async e => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    try {
+      const text = await f.text();
+      const added = parseAndMergeKaggleText(text, f.name);
+      document.getElementById("dbImportStatus").textContent = `${f.name}에서 ${added}종이 추가되었습니다. (총 ${kaggleDb.length}종)`;
+    } catch (err) {
+      document.getElementById("dbImportStatus").textContent = "파일 파싱 오류: " + err.message;
+    }
+    e.target.value = "";
+  });
+  document.getElementById("fetchCsvUrlBtn").addEventListener("click", async () => {
+    const url = document.getElementById("csvUrlInput").value.trim();
+    if (!url) return;
+    try {
+      const resp = await fetch(url);
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const text = await resp.text();
+      const added = parseAndMergeKaggleText(text, "Remote CSV");
+      document.getElementById("dbImportStatus").textContent = `원격 CSV에서 ${added}종 추가 완료 (총 ${kaggleDb.length}종)`;
+    } catch (err) {
+      document.getElementById("dbImportStatus").textContent = "URL 로드 실패(CORS 제한 시 로컬 CSV 업로드 사용): " + err.message;
+    }
+  });
+
+  // Saved Map Controls
+  document.getElementById("pickMapModeBtn").addEventListener("click", () => {
+    pickMapMode = !pickMapMode;
+    document.getElementById("pickMapModeBtn").classList.toggle("active", pickMapMode);
+    document.getElementById("koreaMapViewport").classList.toggle("pick-mode", pickMapMode);
+    document.getElementById("mapPickHint").classList.toggle("hidden", !pickMapMode);
+  });
+
+  document.getElementById("koreaMapSvg").addEventListener("click", (e) => {
+    if (!pickMapMode) return;
+    const focused = savedItems.find(it => it.uid === focusedSavedUid);
+    if (!focused) return;
+    const svg = document.getElementById("koreaMapSvg");
+    const rect = svg.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / rect.width) * 500;
+    const y = ((e.clientY - rect.top) / rect.height) * 540;
+    const { lat, lon } = svgToGeo(x, y);
+    focused.lat = lat;
+    focused.lon = lon;
+    focused.locationName = `사용자 지정 포인트 (${lat.toFixed(2)}, ${lon.toFixed(2)})`;
+    saveJson(STORAGE_KEYS.SAVED, savedItems);
+    pickMapMode = false;
+    document.getElementById("pickMapModeBtn").classList.remove("active");
+    document.getElementById("koreaMapViewport").classList.remove("pick-mode");
+    document.getElementById("mapPickHint").classList.add("hidden");
+    renderSavedAndMap();
+  });
+
+  document.getElementById("quickSpotSelect").addEventListener("change", e => {
+    const idx = e.target.value;
+    if (idx === "") return;
+    const spot = KOREA_SPOTS[Number(idx)];
+    const focused = savedItems.find(it => it.uid === focusedSavedUid);
+    if (focused && spot) {
+      focused.locationName = spot.name;
+      focused.lat = spot.lat;
+      focused.lon = spot.lon;
+      saveJson(STORAGE_KEYS.SAVED, savedItems);
+      renderSavedAndMap();
+    }
+    e.target.value = "";
+  });
+
+  document.getElementById("gpsLocateBtn").addEventListener("click", () => {
+    const focused = savedItems.find(it => it.uid === focusedSavedUid);
+    if (!focused) return;
+    if (!navigator.geolocation) {
+      alert("이 브라우저는 GPS 위치 기능을 지원하지 않습니다.");
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      pos => {
+        focused.lat = Number(pos.coords.latitude.toFixed(4));
+        focused.lon = Number(pos.coords.longitude.toFixed(4));
+        focused.locationName = "현재 GPS 발견 위치";
+        saveJson(STORAGE_KEYS.SAVED, savedItems);
+        renderSavedAndMap();
+      },
+      () => {
+        alert("브라우저 위치(GPS) 권한이 허용되지 않았습니다. 권한을 허용하거나 [지도에서 직접 찍기] / [주요 연안 포인트 선택]을 이용해 주세요.");
+      },
+      { timeout: 6000 }
+    );
+  });
+
+  // Export Saved Records
+  document.getElementById("exportSavedJsonBtn").addEventListener("click", () => {
+    const clean = savedItems.map(({ image, ...rest }) => rest);
+    downloadFile("fish_dive_saved.json", JSON.stringify(clean, null, 2), "application/json;charset=utf-8");
+  });
+  document.getElementById("exportSavedCsvBtn").addEventListener("click", () => {
+    const header = "어종명,영문명,학명,과명,일치율(%),발견장소,위도,경도,저장일\n";
+    const rows = savedItems.map(it =>
+      `"${it.nameKo}","${it.nameEn}","${it.scientific}","${it.family}",${it.confidence},"${it.locationName}",${it.lat},${it.lon},"${it.savedAt}"`
+    ).join("\n");
+    downloadFile("fish_dive_saved.csv", "\uFEFF" + header + rows, "text/csv;charset=utf-8");
+  });
+
+  // Initial Render
+  renderMainCard();
+  renderProbDrawers();
+  renderRecent();
+  renderEncyclopedia();
+  renderSavedAndMap();
+})();
+</script>
+</body>
+</html>
