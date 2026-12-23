@@ -1,0 +1,6 @@
+{
+  "name": "fish-dive",
+  "version": "1.0.0",
+  "private": true,
+  "description": "FISH DIVE — AI 어종 판별 & Kaggle 도감 (Vercel Full-Stack Package)"
+}
